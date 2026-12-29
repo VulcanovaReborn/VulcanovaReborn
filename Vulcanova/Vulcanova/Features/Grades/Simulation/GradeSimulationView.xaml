@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout:ReactiveSheetPage
+    x:TypeArguments="simulation:GradeSimulationViewModel"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:resx="clr-namespace:Vulcanova.Resources"
+    xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+    xmlns:simulation="clr-namespace:Vulcanova.Features.Grades.Simulation"
+    xmlns:vulcanovaIos="clr-namespace:Vulcanova.Core.Layout.PlatformSpecific.iOS"
+    x:Class="Vulcanova.Features.Grades.Simulation.GradeSimulationView"
+    vulcanovaIos:Sheet.Height="130"
+    vulcanovaIos:Sheet.PrefersGrabberVisible="False"
+    x:Name="View"
+    BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
+    <layout:SheetPage.Content>
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="16" Padding="0, 16" VerticalOptions="Start">
+            <Label Style="{StaticResource TitleLabelStyle}"
+                   HorizontalOptions="Fill"
+                   Padding="16, 0"
+                   Margin="{OnPlatform iOS='0,0,32,0'}"
+                   LineBreakMode="TailTruncation"
+                   Text="{x:Static resx:Strings.GradeSimulationTitle}" />
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,56,Auto" ColumnSpacing="8" Padding="16, 0">
+                <Entry x:Name="SimulatedContent"
+                       VerticalOptions="Center"
+                       IsSpellCheckEnabled="False"
+                       IsTextPredictionEnabled="False"
+                       Placeholder="{Binding GradePlaceholder}"
+                       ReturnCommand="{Binding AddSimulatedGrade}"
+                       Text="{Binding SimulatedContent}" />
+                <Label Grid.Column="1"
+                       VerticalOptions="Center"
+                       FontSize="Small"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                       Text="{x:Static resx:Strings.GradeSimulationWeightLabel}" />
+                <Entry x:Name="SimulatedWeight"
+                       Grid.Column="2"
+                       VerticalOptions="Center"
+                       Keyboard="Numeric"
+                       HorizontalTextAlignment="Center"
+                       SemanticProperties.Description="{x:Static resx:Strings.GradeSimulationWeightLabel}"
+                       Text="{Binding SimulatedWeight}" />
+                <Button Grid.Column="3"
+                        Style="{StaticResource DefaultButtonStyle}"
+                        Text="{x:Static resx:Strings.GradeSimulationAdd}"
+                        Command="{Binding AddSimulatedGrade}" />
+            </Grid>
+        </Grid>
+    </layout:SheetPage.Content>
+</layout:ReactiveSheetPage>

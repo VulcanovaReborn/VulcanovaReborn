@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<layout:SheetPage xmlns="http://xamarin.com/schemas/2014/forms"
+<layout:SheetPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                  xmlns:resx="clr-namespace:Vulcanova.Resources;assembly=Vulcanova"
-                  xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls;assembly=Vulcanova"
-                  xmlns:layout="clr-namespace:Vulcanova.Core.Layout;assembly=Vulcanova"
+                  xmlns:resx="clr-namespace:Vulcanova.Resources"
+                  xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls"
+                  xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+                  xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
                   x:Class="Vulcanova.Features.Exams.ExamDetails.ExamDetailsView"
                   x:Name="View"
                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
@@ -13,6 +14,7 @@
             <Style ApplyToDerivedTypes="true" TargetType="StackLayout">
                 <Setter Property="BackgroundColor"
                         Value="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}" />
+                <Setter Property="Spacing" Value="6" />
             </Style>
         </ResourceDictionary>
     </layout:SheetPage.Resources>
@@ -25,17 +27,28 @@
                        HorizontalOptions="FillAndExpand"
                        Text="{Binding Exam.Subject.Name}" />
                 <Label Text="{Binding Exam.Type}" />
+                <Label FontSize="Small"
+                       IsVisible="{Binding Exam.IsCustom}"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                       Text="{x:Static resx:Strings.CustomEntryAddedByUser}" />
             </StackLayout>
             <ScrollView>
                 <StackLayout Padding="16, 8" Spacing="16">
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.ExamsCreatorLabel}"
+                                            IsVisible="{Binding Exam.IsCustom, Converter={toolkit:InvertedBoolConverter}}"
                                             Value="{Binding Exam.CreatorName}" />
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.ExamsDeadlineLabel}"
                                             Value="{Binding Exam.Deadline, StringFormat='{0:d}'}" />
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.ExamsCommentLabel}"
                                             Value="{Binding Exam.Content}" />
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.ExamsCreatedOnLabel}"
+                                            IsVisible="{Binding Exam.DateCreated, Converter={toolkit:IsNotNullConverter}}"
                                             Value="{Binding Exam.DateCreated, StringFormat='{0:d}'}" />
+                    <Button Style="{StaticResource DefaultButtonStyle}"
+                            IsVisible="{Binding Exam.IsCustom}"
+                            Text="{x:Static resx:Strings.CommonDelete}"
+                            Command="{Binding Source={x:Reference View}, Path=BindingContext.DeleteExam}"
+                            CommandParameter="{Binding Exam}" />
                 </StackLayout>
             </ScrollView>
         </StackLayout>

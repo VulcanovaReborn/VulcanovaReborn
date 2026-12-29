@@ -3,7 +3,7 @@ using System.Reactive;
 using System.Threading.Tasks;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using ReactiveUI.Validation.Abstractions;
 using ReactiveUI.Validation.Contexts;
 using ReactiveUI.Validation.Extensions;
@@ -11,11 +11,11 @@ using Vulcanova.Core.Mvvm;
 
 namespace Vulcanova.Features.Auth.ScanningQrCode;
 
-public class EnterPinCodeViewModel : ViewModelBase, INavigatedAware, IValidatableViewModel
+public partial class EnterPinCodeViewModel : ViewModelBase, INavigatedAware, IValidatableViewModel
 {
     public ReactiveCommand<Unit, Unit> RegisterDevice { get; }
 
-    [Reactive] public string Pin { get; set; }
+    [Reactive] public partial string Pin { get; set; }
 
     private string _instanceUrl;
     private string _token;
@@ -51,7 +51,7 @@ public class EnterPinCodeViewModel : ViewModelBase, INavigatedAware, IValidatabl
 
     private async Task<Unit> RegisterDeviceAsync(string token, string pin, string instanceUrl)
     {
-        var accounts = await _authenticationService.AuthenticateAsync(token, pin, instanceUrl);
+        var accounts = await _authenticationService.AuthenticateWithTokenAsync(token, pin, instanceUrl);
 
         await _accountsManager.AddAccountsAsync(accounts);
         await _accountsManager.OpenAccountAndMarkAsCurrentAsync(accounts.First().Id);
@@ -59,5 +59,5 @@ public class EnterPinCodeViewModel : ViewModelBase, INavigatedAware, IValidatabl
         return Unit.Default;
     }
 
-    public ValidationContext ValidationContext { get; } = new();
+    public IValidationContext ValidationContext { get; } = new ValidationContext();
 }

@@ -170,7 +170,7 @@ struct TimetableEntryLessonView : View {
         case .past: return Color.gray
         case .current:
             switch self.lesson.displayColor {
-            case .normal: return Color.blue
+            case .normal: return Color("AccentColor")
             case .red: return Color.red
             case .yellow: return Color.orange
             }
@@ -196,8 +196,8 @@ struct TimetableWidgetEntryView : View {
         ZStack(){
             VStack(alignment: .leading) {
                 HStack() {
-                    VStack(alignment: .leading) {
-                        Text("Timetable").foregroundColor(.blue).bold().padding(.bottom, 2)
+                    VStack(alignment: .leading, spacing: isLarge ? 2 : nil) {
+                        Text("Timetable").foregroundColor(Color("AccentColor")).bold().padding(.bottom, 2)
                         
                         if entry.timetableState == .lessonsOver {
                             Text("You are done for today 🥳").font(.subheadline)
@@ -208,21 +208,24 @@ struct TimetableWidgetEntryView : View {
                         } else if entry.timetableState == .noData {
                             Text("Add your account in the app").font(.subheadline)
                         } else {
-                            let showTime = family == .systemMedium
-                            let renderFutureLessonsCnt = TimetableWidgetEntryView.getRenderFutureLessonsCount(entry: entry)
+                            let showTime = family != .systemSmall
+                            let renderFutureLessonsCnt = futureLessonsCount
                             
                             if let previous = entry.previousLesson {
                                 TimetableEntryLessonView(lesson: previous, style: TimetableEntryLessonView.TimetableEntryStyle.past, showTime: showTime)
+                                    .padding(.vertical, lessonSpacing)
                             }
                             
                             if let current = entry.currentLesson {
                                 TimetableEntryLessonView(lesson: current, style: TimetableEntryLessonView.TimetableEntryStyle.current, showTime: showTime)
+                                    .padding(.vertical, lessonSpacing)
                             }
                             
                             let futureLessons = Array(entry.futureLessons.prefix(renderFutureLessonsCnt))
                             
                             ForEach(futureLessons, id: \.self) { futureLesson in
                                 TimetableEntryLessonView(lesson: futureLesson, style: TimetableEntryLessonView.TimetableEntryStyle.future, showTime: showTime)
+                                    .padding(.vertical, lessonSpacing)
                             }
                             
                             let remainingToRender = entry.futureLessons.count - renderFutureLessonsCnt;
@@ -241,8 +244,22 @@ struct TimetableWidgetEntryView : View {
                 }
                 Spacer()
             }
-        }.padding(14).widgetURL(URL(string: "widget-deeplink://timetable"))
+        }.padding(14).widgetURL(URL(string: "widget-deeplink://timetable")).widgetBackground()
         
+    }
+    
+    private var isLarge: Bool {
+        family == .systemLarge || family == .systemExtraLarge
+    }
+    
+    private var lessonSpacing: CGFloat {
+        isLarge ? 2 : 0
+    }
+    
+    private var futureLessonsCount: Int {
+        let count = TimetableWidgetEntryView.getRenderFutureLessonsCount(entry: entry)
+        
+        return isLarge ? count + 6 : count
     }
     
     static func getRenderFutureLessonsCount(entry: TimetableTimelineProvider.Entry) -> Int {
@@ -267,7 +284,7 @@ struct TimetableWidget: Widget {
         StaticConfiguration(kind: kind, provider: TimetableTimelineProvider()) { entry in
             TimetableWidgetEntryView(entry: entry)
         }
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
         .configurationDisplayName("Timetable")
         .description("Today's timetable overview")
         .contentMarginsDisabled()

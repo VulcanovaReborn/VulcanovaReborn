@@ -6,12 +6,27 @@ using Vulcanova.Features.Shared;
 
 namespace Vulcanova.Features.Grades.Final;
 
+public record FinalAverages(decimal? Final, decimal? Predicted)
+{
+    public bool HasFinal => Final != null;
+    public bool HasPredicted => Predicted != null;
+}
+
 public static class FinalAverageCalculator
 {
-    public static decimal? Average(this IEnumerable<FinalGradesEntry> entries, ModifiersSettings modifiers)
+    public static FinalAverages Averages(this IEnumerable<FinalGradesEntry> entries, ModifiersSettings modifiers)
+    {
+        var subjects = entries.Where(e => e.Subject.Id != Subject.BehaviourSubjectId).ToArray();
+
+        return new FinalAverages(
+            Average(subjects.Select(e => e.FinalGrade), modifiers),
+            Average(subjects.Select(e => e.PredictedGrade), modifiers));
+    }
+
+    private static decimal? Average(IEnumerable<string> grades, ModifiersSettings modifiers)
     {
         bool TryGetValueFromDescriptiveForm(string s, out decimal value) =>
-            (value = s switch
+            (value = s.Trim().ToLowerInvariant() switch
             {
                 "cel" or "celujący" => 6,
                 "bdb" or "bardzo dobry" => 5,
@@ -22,9 +37,7 @@ public static class FinalAverageCalculator
                 _ => 0
             }) != 0;
 
-        var calculableEntries = entries
-            .Where(e => e.Subject.Id != Subject.BehaviourSubjectId)
-            .Select(e => e.FinalGrade)
+        var calculableEntries = grades
             .Where(e => !string.IsNullOrEmpty(e))
             .ToArray();
 

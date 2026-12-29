@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Prism.Navigation;
 using ReactiveUI;
 using Vulcanova.Core.Mvvm;
-using Vulcanova.Features.GoodBye;
+using Vulcanova.Core.Uonet;
 
 namespace Vulcanova.Features.Auth.ScanningQrCode;
 
@@ -11,26 +11,29 @@ public class QrScannerViewModel : ViewModelBase
 {
     public ReactiveCommand<string, Unit> ProcessQrCodeCommand { get; }
 
+    private readonly IInstanceUrlProvider _instanceUrlProvider;
+
     public QrScannerViewModel(
-        INavigationService navigationService) : base(navigationService)
+        INavigationService navigationService,
+        IInstanceUrlProvider instanceUrlProvider) : base(navigationService)
     {
+        _instanceUrlProvider = instanceUrlProvider;
+
         ProcessQrCodeCommand = ReactiveCommand.CreateFromTask<string, Unit>(ProcessQrCode);
     }
 
     private async Task<Unit> ProcessQrCode(string code)
     {
         var (apiAddress, token) = AuthQrCode.FromQrString(code);
-        await NavigationService.NavigateAsync($"/{nameof(GoodByeView)}");
+        var instanceUrl = _instanceUrlProvider.ExtractInstanceUrlFromRequestUrl(apiAddress);
 
-        // var instanceUrl = _instanceUrlProvider.ExtractInstanceUrlFromRequestUrl(apiAddress);
-        //
-        // var navigationParams = new NavigationParameters
-        // {
-        //     { "instanceUrl", instanceUrl },
-        //     { "token", token }
-        // };
-        //
-        // await NavigationService.NavigateAsync(nameof(EnterPinCodeView), navigationParams);
+        var navigationParams = new NavigationParameters
+        {
+            { "instanceUrl", instanceUrl },
+            { "token", token }
+        };
+
+        await NavigationService.NavigateAsync(nameof(EnterPinCodeView), navigationParams);
 
         return Unit.Default;
     }

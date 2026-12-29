@@ -9,6 +9,7 @@ using Vulcanova.Features.Auth;
 using Vulcanova.Features.Auth.Accounts;
 using Vulcanova.Uonet.Api;
 using Vulcanova.Uonet.Api.Notes;
+using Vulcanova.Core.Journal;
 
 namespace Vulcanova.Features.Notes;
 
@@ -18,17 +19,20 @@ public class NotesService : UonetResourceProvider, INotesService
     private readonly ApiClientFactory _apiClientFactory;
     private readonly IMapper _mapper;
     private readonly INotesRepository _notesRepository;
+    private readonly JournalClientProvider _journal;
 
     public NotesService(
         ApiClientFactory apiClientFactory,
         IMapper mapper,
         IAccountRepository accountRepository,
-        INotesRepository notesRepository)
+        INotesRepository notesRepository,
+        JournalClientProvider journal)
     {
         _apiClientFactory = apiClientFactory;
         _mapper = mapper;
         _accountRepository = accountRepository;
         _notesRepository = notesRepository;
+        _journal = journal;
     }
 
     protected override TimeSpan OfflineDataLifespan => TimeSpan.FromHours(1);
@@ -65,6 +69,11 @@ public class NotesService : UonetResourceProvider, INotesService
 
     private async Task<Note[]> FetchNotes(Account account, int accountId)
     {
+        if (account.UsesJournalClient)
+        {
+            return await _journal.Client.GetNotesAsync(account);
+        }
+
         var query = new GetNotesByPupilQuery(account.Pupil.Id, DateTime.MinValue);
 
         var client = await _apiClientFactory.GetAuthenticatedAsync(account);

@@ -4,27 +4,34 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
-using Vulcanova.Uonet.Api;
+using ReactiveUI;
+using Vulcanova.Core.Journal;
 using Vulcanova.Core.Uonet;
 using Vulcanova.Features.Auth;
 using Vulcanova.Features.Auth.Accounts;
+using Vulcanova.Features.Shared;
+using Vulcanova.Uonet.Api;
 using Vulcanova.Uonet.Api.Homework;
 
 namespace Vulcanova.Features.Homework;
 
 public class HomeworkService : UonetResourceProvider, IHomeworkService
 {
+    private const int RecentDays = 60;
+
     private readonly ApiClientFactory _apiClientFactory;
     private readonly IMapper _mapper;
     private readonly IAccountRepository _accountRepository;
     private readonly IHomeworkRepository _homeworksRepository;
+    private readonly JournalClientProvider _journal;
         
-    public HomeworkService(ApiClientFactory apiClientFactory, IMapper mapper, IAccountRepository accountRepository, IHomeworkRepository homeworksRepository)
+    public HomeworkService(ApiClientFactory apiClientFactory, IMapper mapper, IAccountRepository accountRepository, IHomeworkRepository homeworksRepository, JournalClientProvider journal)
     {
         _apiClientFactory = apiClientFactory;
         _mapper = mapper;
         _accountRepository = accountRepository;
         _homeworksRepository = homeworksRepository;
+        _journal = journal;
     }
 
     public IObservable<IEnumerable<Homework>> GetHomework(int accountId, int periodId,
@@ -42,11 +49,18 @@ public class HomeworkService : UonetResourceProvider, IHomeworkService
 
             if (ShouldSync(resourceKey) || forceSync)
             {
-                var onlineEntities = await FetchHomework(account, periodId, accountId);
+                var fetchFrom = account.UsesJournalClient
+                    ? GetFetchStart(account, isFull: forceSync || items.All(h => h.IsCustom))
+                    : DateTime.MinValue;
 
-                await _homeworksRepository.UpdateHomeworkEntriesAsync(onlineEntities, account.Id);
+                await SyncOnceAsync($"{resourceKey}_{fetchFrom:yyyy-MM-dd}", async () =>
+                {
+                    var onlineEntities = await FetchHomework(account, periodId, accountId, fetchFrom);
 
-                SetJustSynced(resourceKey);
+                    await _homeworksRepository.UpdateHomeworkEntriesAsync(onlineEntities, account.Id, fetchFrom);
+
+                    SetJustSynced(resourceKey);
+                });
 
                 items = await _homeworksRepository.GetHomeworkForPupilAsync(account.Id, account.Pupil.Id);
                     
@@ -57,8 +71,29 @@ public class HomeworkService : UonetResourceProvider, IHomeworkService
         });
     }
 
-    private async Task<Homework[]> FetchHomework(Account account, int periodId, int accountId)
-    {        
+    public async Task SetCompletedAsync(Homework homework, bool isCompleted)
+    {
+        await _homeworksRepository.SetCompletedAsync(homework, isCompleted);
+
+        homework.IsCompleted = isCompleted;
+        MessageBus.Current.SendMessage(new HomeworkCompletionChangedEvent(homework));
+    }
+
+    private static DateTime GetFetchStart(Account account, bool isFull)
+    {
+        var recent = DateTime.Today.AddDays(-RecentDays);
+        var (yearStart, _) = account.GetSchoolYearDuration();
+
+        return isFull || recent < yearStart ? yearStart : recent;
+    }
+
+    private async Task<Homework[]> FetchHomework(Account account, int periodId, int accountId, DateTime from)
+    {
+        if (account.UsesJournalClient)
+        {
+            return await _journal.Client.GetHomeworkAsync(account, from);
+        }
+
         var query = new GetHomeworkByPupilQuery(account.Pupil.Id, periodId, DateTime.MinValue);
 
         var client = await _apiClientFactory.GetAuthenticatedAsync(account);

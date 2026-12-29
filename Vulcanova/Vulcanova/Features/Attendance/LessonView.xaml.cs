@@ -1,12 +1,12 @@
 using System;
 using System.Reactive.Linq;
 using ReactiveUI;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Attendance;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class LessonView
 {
     public static readonly BindableProperty LessonProperty =

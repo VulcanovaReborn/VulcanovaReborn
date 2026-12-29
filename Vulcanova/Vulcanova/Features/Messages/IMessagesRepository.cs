@@ -11,6 +11,7 @@ public interface IMessagesRepository
 
     Task UpsertMessagesForBoxAsync(Guid messageBoxId, IEnumerable<Message> messages);
 
+    Task ReplaceMessagesInFolderAsync(Guid messageBoxId, MessageBoxFolder folder, IEnumerable<Message> messages);
     Task<Message> GetMessageAsync(Guid messageBoxId, Guid messageId);
 
     Task UpdateMessageAsync(Message message);

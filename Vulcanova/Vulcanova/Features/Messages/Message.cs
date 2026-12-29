@@ -22,4 +22,6 @@ public class Message
     public List<Correspondent> Receiver { get; set; }
     public List<Attachment> Attachments { get; set; }
     public int Importance { get; set; }
+    public string JournalData { get; set; }
+    public bool NeedsContentRefresh { get; set; }
 }

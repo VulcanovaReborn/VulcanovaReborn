@@ -5,12 +5,11 @@ using Vulcanova.Features.Attendance.Justification;
 using Vulcanova.Features.Shared;
 using Vulcanova.Uonet.Api.Auth;
 using Vulcanova.Uonet.Api.Lessons;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Attendance.LessonDetails;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class LessonDetailsView : INavigationAware
 {
     private readonly INavigationService _navigationService;
@@ -59,10 +58,11 @@ public partial class LessonDetailsView : INavigationAware
 
     private void JustifyButton_OnClicked(object sender, EventArgs e)
     {
-        _navigationService.NavigateAsync(nameof(JustifyAbsenceView), parameters: new NavigationParameters
+        _navigationService.NavigateAsync(nameof(JustifyAbsenceView), new NavigationParameters
         {
-            {nameof(JustifyAbsenceViewModel.Lessons), new[] { Lesson }}
-        }, useModalNavigation: true);
+            { nameof(JustifyAbsenceViewModel.Lessons), new[] { Lesson } },
+            { KnownNavigationParameters.UseModalNavigation, true }
+        });
     }
     
     private static void LessonPropertyChanged(BindableObject bindable, object oldvalue, object newvalue)

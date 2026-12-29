@@ -1,7 +1,8 @@
 using System;
 using System.Globalization;
 using Vulcanova.Resources;
-using Xamarin.Forms;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Homework.HomeworkDetails;
 
@@ -9,11 +10,12 @@ public class BooleanToYesNoConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        return (bool) value switch
+        if (value is not bool b)
         {
-            true => Strings.CommonYes,
-            false => Strings.CommonNo
-        };
+            return string.Empty;
+        }
+
+        return b ? Strings.CommonYes : Strings.CommonNo;
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

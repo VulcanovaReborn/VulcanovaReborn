@@ -18,9 +18,7 @@ public sealed class AttendanceReportWidgetUpdater : IWidgetUpdater<AttendanceRep
         _nativeWidgetProxy.UpdateWidgetState(INativeWidgetProxy.NativeWidget.AttendanceStats,
             new AttendanceReportWidgetData
             {
-                TotalPercentage = float.IsNormal(message.OverallAttendancePercentage)
-                    ? message.OverallAttendancePercentage
-                    : null
+                TotalPercentage = message.OverallAttendancePercentage
             });
 
         return Task.CompletedTask;

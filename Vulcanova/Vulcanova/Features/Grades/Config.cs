@@ -1,5 +1,6 @@
 using Prism.Ioc;
 using Vulcanova.Features.Grades.Final;
+using Vulcanova.Features.Grades.Simulation;
 using Vulcanova.Features.Grades.SubjectDetails;
 
 namespace Vulcanova.Features.Grades;
@@ -10,6 +11,7 @@ public static class Config
     {
         container.RegisterForNavigation<GradesView>();
         container.RegisterForNavigation<GradesSubjectDetailsView>();
+        container.RegisterForNavigation<GradeSimulationView>();
 
         container.RegisterScoped<IGradesRepository, GradesRepository>();
         container.RegisterScoped<IGradesService, GradesService>();

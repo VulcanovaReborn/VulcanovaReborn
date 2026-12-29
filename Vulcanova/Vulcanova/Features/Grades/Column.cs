@@ -13,6 +13,6 @@ public class Column
     public string Group { get; set; }
     public int Number { get; set; }
     public uint Color { get; set; }
-    public int Weight { get; set; }
+    public decimal Weight { get; set; }
     public Subject Subject { get; set; }
 }

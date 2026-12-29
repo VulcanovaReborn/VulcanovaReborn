@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using LiteDB.Async;
+using Vulcanova.Core.Data;
 
 namespace Vulcanova.Features.Messages.Compose;
 
@@ -17,11 +18,11 @@ public class AddressBookEntryRepository : IAddressBookEntryRepository
     public async Task<IEnumerable<AddressBookEntry>> GetBookEntriesForBoxAsync(Guid messageBoxId)
     {
         return await _db.GetCollection<AddressBookEntry>()
-            .FindAsync(e => e.MessageBoxId == messageBoxId);
+            .Query().Where(e => e.MessageBoxId == messageBoxId).ToListAsync();
     }
 
-    public async Task UpsertEntriesAsync(IEnumerable<AddressBookEntry> entries)
+    public async Task ReplaceEntriesInBoxAsync(Guid messageBoxId, IEnumerable<AddressBookEntry> entries)
     {
-        await _db.GetCollection<AddressBookEntry>().UpsertAsync(entries);
+        await _db.ReplaceAsync(e => e.MessageBoxId == messageBoxId, entries);
     }
 }

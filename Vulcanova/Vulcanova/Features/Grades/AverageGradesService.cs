@@ -9,6 +9,7 @@ using Vulcanova.Features.Auth;
 using Vulcanova.Features.Auth.Accounts;
 using Vulcanova.Uonet.Api;
 using Vulcanova.Uonet.Api.Grades;
+using Vulcanova.Core.Journal;
 
 namespace Vulcanova.Features.Grades;
 
@@ -18,17 +19,20 @@ public class AverageGradesService : UonetResourceProvider, IAverageGradesService
     private readonly IAccountRepository _accountRepository;
     private readonly IAverageGradesRepository _averageGradesRepository;
     private readonly IMapper _mapper;
+    private readonly JournalClientProvider _journal;
 
     public AverageGradesService(
         IApiClientFactory apiClientFactory,
         IAccountRepository accountRepository,
         IAverageGradesRepository averageGradesRepository,
-        IMapper mapper)
+        IMapper mapper,
+        JournalClientProvider journal)
     {
         _apiClientFactory = apiClientFactory;
         _accountRepository = accountRepository;
         _averageGradesRepository = averageGradesRepository;
         _mapper = mapper;
+        _journal = journal;
     }
 
     public IObservable<IEnumerable<AverageGrade>> GetAverageGrades(int accountId, int periodId, bool forceSync = false)
@@ -46,9 +50,18 @@ public class AverageGradesService : UonetResourceProvider, IAverageGradesService
 
             if (ShouldSync(normalGradesResourceKey) || forceSync)
             {
-                var onlineGrades = await FetchAverageGradesAsync(account, periodId);
+                if (account.UsesJournalClient)
+                {
+                    var journalGrades = await _journal.Client.GetAverageGradesAsync(account, periodId);
 
-                await _averageGradesRepository.UpdatePupilAverageGradesAsync(onlineGrades);
+                    await _averageGradesRepository.ReplacePeriodGradesAsync(account.Id, periodId, journalGrades);
+                }
+                else
+                {
+                    var onlineGrades = await FetchAverageGradesAsync(account, periodId);
+
+                    await _averageGradesRepository.UpdatePupilAverageGradesAsync(onlineGrades);
+                }
 
                 SetJustSynced(normalGradesResourceKey);
 

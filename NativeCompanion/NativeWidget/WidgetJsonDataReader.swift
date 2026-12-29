@@ -8,7 +8,7 @@
 import Foundation
 
 func readWidgetData<T: Decodable>(fileName: String, defaultValue: T) -> T {
-    if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.io.github.vulcanova") {
+    if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.io.github.vulcanova.reborn") {
         let path = url.appendingPathComponent(fileName)
         let data = try? String(contentsOf: path)
         if let data = data {

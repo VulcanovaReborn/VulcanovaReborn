@@ -8,6 +8,7 @@ using Vulcanova.Core.Uonet;
 using Vulcanova.Features.Auth;
 using Vulcanova.Features.Auth.Accounts;
 using Vulcanova.Uonet.Api.Grades;
+using Vulcanova.Core.Journal;
 
 namespace Vulcanova.Features.Grades.Final;
 
@@ -17,17 +18,20 @@ public class FinalGradesService : UonetResourceProvider, IFinalGradesService
     private readonly IAccountRepository _accountRepository;
     private readonly IFinalGradesRepository _gradesRepository;
     private readonly IMapper _mapper;
+    private readonly JournalClientProvider _journal;
 
     public FinalGradesService(
         IApiClientFactory apiClientFactory,
         IAccountRepository accountRepository,
         IMapper mapper,
-        IFinalGradesRepository gradesRepository)
+        IFinalGradesRepository gradesRepository,
+        JournalClientProvider journal)
     {
         _apiClientFactory = apiClientFactory;
         _accountRepository = accountRepository;
         _mapper = mapper;
         _gradesRepository = gradesRepository;
+        _journal = journal;
     }
 
     public IObservable<IEnumerable<FinalGradesEntry>> GetPeriodGrades(int accountId, int periodId,
@@ -46,9 +50,18 @@ public class FinalGradesService : UonetResourceProvider, IFinalGradesService
 
             if (ShouldSync(resourceKey) || forceSync)
             {
-                var onlineGrades = await FetchPeriodGradesAsync(account, periodId);
+                if (account.UsesJournalClient)
+                {
+                    var journalGrades = await _journal.Client.GetFinalGradesAsync(account, periodId);
 
-                await _gradesRepository.UpdatePupilFinalGradesAsync(onlineGrades);
+                    await _gradesRepository.ReplacePeriodGradesAsync(account.Id, periodId, journalGrades);
+                }
+                else
+                {
+                    var onlineGrades = await FetchPeriodGradesAsync(account, periodId);
+
+                    await _gradesRepository.UpdatePupilFinalGradesAsync(onlineGrades);
+                }
 
                 SetJustSynced(resourceKey);
 

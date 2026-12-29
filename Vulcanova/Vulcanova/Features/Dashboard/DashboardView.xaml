@@ -1,24 +1,29 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
-<rxui:ReactiveContentPage x:TypeArguments="dashboard:DashboardViewModel" xmlns="http://xamarin.com/schemas/2014/forms"
+<rxui:ReactiveContentPage x:TypeArguments="dashboard:DashboardViewModel" xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                           xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                          xmlns:rxui="clr-namespace:ReactiveUI.XamForms;assembly=ReactiveUI.XamForms"
-                          xmlns:dashboard="clr-namespace:Vulcanova.Features.Dashboard;assembly=Vulcanova"
-                          xmlns:resx="clr-namespace:Vulcanova.Resources;assembly=Vulcanova"
-                          xmlns:accountPicker="clr-namespace:Vulcanova.Features.Auth.AccountPicker;assembly=Vulcanova"
-                          xmlns:timetable="clr-namespace:Vulcanova.Features.Timetable;assembly=Vulcanova"
-                          xmlns:exams="clr-namespace:Vulcanova.Features.Exams;assembly=Vulcanova"
-                          xmlns:homework="clr-namespace:Vulcanova.Features.Homework;assembly=Vulcanova"
-                          xmlns:grades="clr-namespace:Vulcanova.Features.Grades;assembly=Vulcanova"
-                          xmlns:layout="clr-namespace:Vulcanova.Core.Layout;assembly=Vulcanova"
-                          xmlns:luckyNumber="clr-namespace:Vulcanova.Features.LuckyNumber;assembly=Vulcanova"
+                          xmlns:rxui="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
+                          xmlns:dashboard="clr-namespace:Vulcanova.Features.Dashboard"
+                          xmlns:resx="clr-namespace:Vulcanova.Resources"
+                          xmlns:accountPicker="clr-namespace:Vulcanova.Features.Auth.AccountPicker"
+                          xmlns:timetable="clr-namespace:Vulcanova.Features.Timetable"
+                          xmlns:exams="clr-namespace:Vulcanova.Features.Exams"
+                          xmlns:homework="clr-namespace:Vulcanova.Features.Homework"
+                          xmlns:grades="clr-namespace:Vulcanova.Features.Grades"
+                          xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+                          xmlns:luckyNumber="clr-namespace:Vulcanova.Features.LuckyNumber"
+                          xmlns:notices="clr-namespace:Vulcanova.Features.Notices"
+                          xmlns:messages="clr-namespace:Vulcanova.Features.Messages"
+                          Title="{x:Static resx:Strings.DashboardTabTitle}"
+                          IconImageSource="{OnPlatform iOS=home-outline@3x.png, Android=ic_home_outline}"
+                          x:Name="View"
                           x:Class="Vulcanova.Features.Dashboard.DashboardView">
     <ContentPage.Resources>
         <timetable:TimetableChangeColorConverter x:Key="ColorConverter" />
         <timetable:TimetableChangeTextDecorationsConverter x:Key="TextDecorationsConverter" />
     </ContentPage.Resources>
     <NavigationPage.TitleView>
-        <accountPicker:AccountAwarePageTitleView x:Name="TitleView" />
+        <accountPicker:AccountAwarePageTitleView x:Name="TitleView" IsGreetingVisible="True" />
     </NavigationPage.TitleView>
     <ContentPage.Content>
         <RefreshView x:Name="RefreshView">
@@ -28,63 +33,120 @@
                     Padding="10"
                     Spacing="10"
                     BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardBackgroundColor}, Light={StaticResource LightDashboardBackgroundColor}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Frame
-                            CornerRadius="10"
-                            HasShadow="False"
+                    <StackLayout x:Name="NoticesList" IsVisible="False" Spacing="10" BackgroundColor="Transparent">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="notices:Notice">
+                                <notices:NoticeCard
+                                    OpenCommand="{Binding Source={x:Reference View}, Path=ViewModel.OpenNotice}"
+                                    DismissCommand="{Binding Source={x:Reference View}, Path=ViewModel.DismissNotice}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </StackLayout>
+                    <Grid x:Name="Tiles" ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Border
+                            StrokeShape="RoundRectangle 10" StrokeThickness="0" Padding="12, 20"
                             BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                            <StackLayout
-                                Orientation="Horizontal"
-                                BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                                <Label LineBreakMode="TailTruncation"
-                                       x:Name="DateAndTime"
-                                       VerticalTextAlignment="Center"
-                                       Style="{StaticResource MediumLabelStyle}" />
-                            </StackLayout>
-                        </Frame>
+                            <Label LineBreakMode="TailTruncation"
+                                   x:Name="DateAndTime"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center"
+                                   Style="{StaticResource MediumLabelStyle}" />
+                        </Border>
 
-                        <Frame
+                        <Border
+                            x:Name="LuckyNumberTile"
                             Grid.Column="1"
-                            HasShadow="False"
-                            CornerRadius="10"
+                            IsVisible="False"
+                            StrokeShape="RoundRectangle 10" StrokeThickness="0" Padding="12, 20"
                             BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                            <Frame.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding OpenTab}"
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsPupilLucky}" Value="True">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{AppThemeBinding Dark={StaticResource DarkTranslucentPrimaryColor}, Light={StaticResource LightTranslucentPrimaryColor}}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenPage}"
                                                       CommandParameter="{layout:NameOfType Type={x:Type luckyNumber:LuckyNumberView}}" />
-                            </Frame.GestureRecognizers>
-                            <Grid ColumnDefinitions="*,Auto"
-                                  BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                                <Label LineBreakMode="TailTruncation"
-                                       Text="{x:Static resx:Strings.LuckyNumberTabTitle}"
-                                       VerticalTextAlignment="Center"
-                                       Style="{StaticResource MediumLabelStyle}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                                <layout:TintedCachedImage
+                                    WidthRequest="22"
+                                    HeightRequest="22"
+                                    VerticalOptions="Center"
+                                    Source="resource://Vulcanova.Resources.Icons.star-outline.svg"
+                                    SemanticProperties.Description="{x:Static resx:Strings.LuckyNumberTabTitle}"
+                                    TintColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}">
+                                    <layout:TintedCachedImage.Triggers>
+                                        <DataTrigger TargetType="layout:TintedCachedImage" Binding="{Binding IsPupilLucky}" Value="True">
+                                            <Setter Property="IsVisible" Value="False" />
+                                        </DataTrigger>
+                                    </layout:TintedCachedImage.Triggers>
+                                </layout:TintedCachedImage>
+                                <layout:TintedCachedImage
+                                    WidthRequest="22"
+                                    HeightRequest="22"
+                                    VerticalOptions="Center"
+                                    IsVisible="{Binding IsPupilLucky}"
+                                    Source="resource://Vulcanova.Resources.Icons.star.svg"
+                                    SemanticProperties.Description="{x:Static resx:Strings.PupilLuckyNumberLabel}"
+                                    TintColor="{AppThemeBinding Light={StaticResource LightPrimaryColor}, Dark={StaticResource DarkPrimaryColor}}" />
                                 <Label
-                                    Grid.Column="1"
                                     x:Name="LuckyNumberLabel"
+                                    Grid.Column="1"
+                                    HorizontalTextAlignment="Center"
                                     LineBreakMode="NoWrap"
                                     MaxLines="1"
                                     Style="{StaticResource MediumLabelStyle}"
                                     TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}"
-                                    VerticalTextAlignment="Center"
-                                    HorizontalOptions="EndAndExpand"
-                                    HorizontalTextAlignment="End" />
+                                    VerticalTextAlignment="Center">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsPupilLucky}" Value="True">
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
                             </Grid>
-                        </Frame>
+                        </Border>
+
+                        <Border
+                            x:Name="MessagesTile"
+                            Grid.Column="1"
+                            StrokeShape="RoundRectangle 10" StrokeThickness="0" Padding="12, 20"
+                            BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding OpenPage}"
+                                                      CommandParameter="{layout:NameOfType Type={x:Type messages:MessagesView}}" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                                <layout:TintedCachedImage
+                                    WidthRequest="22"
+                                    HeightRequest="22"
+                                    VerticalOptions="Center"
+                                    Source="resource://Vulcanova.Resources.Icons.mail-outline.svg"
+                                    SemanticProperties.Description="{x:Static resx:Strings.UnreadMessagesLabel}"
+                                    TintColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}" />
+                                <Label
+                                    x:Name="UnreadMessagesLabel"
+                                    Grid.Column="1"
+                                    HorizontalTextAlignment="Center"
+                                    LineBreakMode="NoWrap"
+                                    MaxLines="1"
+                                    Style="{StaticResource MediumLabelStyle}"
+                                    TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}"
+                                    VerticalTextAlignment="Center" />
+                            </Grid>
+                        </Border>
                     </Grid>
-                    <Frame
+                    <Border
                         VerticalOptions="Center"
-                        CornerRadius="10"
-                        HasShadow="False"
+                        StrokeShape="RoundRectangle 10" StrokeThickness="0" Padding="20"
+                        
                         BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                        <Frame.GestureRecognizers>
+                        <Border.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding OpenTab}"
                                                   CommandParameter="{layout:NameOfType Type={x:Type timetable:TimetableView}}" />
-                        </Frame.GestureRecognizers>
+                        </Border.GestureRecognizers>
                         <StackLayout
                             BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
                             <Label LineBreakMode="TailTruncation"
@@ -99,18 +161,17 @@
                                 <BindableLayout.EmptyView>
                                     <Label LineBreakMode="TailTruncation"
                                            Text="{x:Static resx:Strings.NoLessonsLabel}"
-                                           FontSize="Header"
                                            BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}" />
                                 </BindableLayout.EmptyView>
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="timetable:TimetableListEntry">
-                                        <FlexLayout
-                                            BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                                            <Label LineBreakMode="NoWrap"
-                                                   FlexLayout.Shrink="0"
-                                                   Text="{Binding  No, StringFormat='{0}.'}"
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6"
+                                              BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
+                                            <Label Grid.Column="0"
+                                                   LineBreakMode="NoWrap"
+                                                   Text="{Binding No, StringFormat='{0}.'}"
                                                    Style="{StaticResource SmallLabelStyle}"
-                                                   VerticalTextAlignment="Center">
+                                                   VerticalTextAlignment="Start">
                                                 <Label.TextColor>
                                                     <MultiBinding Converter="{StaticResource ColorConverter}">
                                                         <Binding Path="Change" />
@@ -118,12 +179,17 @@
                                                     </MultiBinding>
                                                 </Label.TextColor>
                                             </Label>
-                                            <Label
-                                                LineBreakMode="TailTruncation"
-                                                TextDecorations="{Binding .Change, Converter={StaticResource TextDecorationsConverter}, TargetNullValue={x:Static TextDecorations.None}}"
-                                                Style="{StaticResource SmallLabelStyle}"
-                                                Text="{Binding SubjectName}"
-                                                Margin="4,0,0,0">
+                                            <Label Grid.Column="1"
+                                                   LineBreakMode="WordWrap"
+                                                   TextDecorations="{Binding .Change, Converter={StaticResource TextDecorationsConverter}, TargetNullValue={x:Static TextDecorations.None}}"
+                                                   Style="{StaticResource SmallLabelStyle}"
+                                                   VerticalTextAlignment="Start">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding SubjectName}" />
+                                                        <Span Text="{Binding Path=RoomName.Value, StringFormat='  ({0})', TargetNullValue=''}" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
                                                 <Label.TextColor>
                                                     <MultiBinding Converter="{StaticResource ColorConverter}">
                                                         <Binding Path="Change" />
@@ -131,25 +197,11 @@
                                                     </MultiBinding>
                                                 </Label.TextColor>
                                             </Label>
-                                            <Label
-                                                FlexLayout.Shrink="0"
-                                                LineBreakMode="NoWrap"
-                                                TextDecorations="{Binding .Change, Converter={StaticResource TextDecorationsConverter}, TargetNullValue={x:Static TextDecorations.None}}"
-                                                Style="{StaticResource SmallLabelStyle}"
-                                                Text="{Binding Path=RoomName.Value, StringFormat='({0})', TargetNullValue=''}"
-                                                Margin="4, 0">
-                                                <Label.TextColor>
-                                                    <MultiBinding Converter="{StaticResource ColorConverter}">
-                                                        <Binding Path="Change" />
-                                                        <layout:AppThemeBindingInMultiBinding Light="0" Dark="1" />
-                                                    </MultiBinding>
-                                                </Label.TextColor>
-                                            </Label>
-                                            <Label
-                                                FlexLayout.Shrink="0"
-                                                FlexLayout.Grow="1"
-                                                HorizontalTextAlignment="End"
-                                                Style="{StaticResource SmallLabelStyle}">
+                                            <Label Grid.Column="2"
+                                                   LineBreakMode="NoWrap"
+                                                   HorizontalTextAlignment="End"
+                                                   VerticalTextAlignment="Start"
+                                                   Style="{StaticResource SmallLabelStyle}">
                                                 <Label.Text>
                                                     <MultiBinding StringFormat="{}{0:HH:mm} – {1:HH:mm}">
                                                         <Binding Path="Start" />
@@ -163,21 +215,21 @@
                                                     </MultiBinding>
                                                 </Label.TextColor>
                                             </Label>
-                                        </FlexLayout>
+                                        </Grid>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </StackLayout>
                         </StackLayout>
-                    </Frame>
-                    <Frame
+                    </Border>
+                    <Border
                         VerticalOptions="Center"
-                        CornerRadius="10"
-                        HasShadow="False"
+                        StrokeShape="RoundRectangle 10" StrokeThickness="0" Padding="20"
+                        
                         BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                        <Frame.GestureRecognizers>
+                        <Border.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding OpenTab}"
                                                   CommandParameter="{layout:NameOfType Type={x:Type grades:GradesView}}" />
-                        </Frame.GestureRecognizers>
+                        </Border.GestureRecognizers>
                         <StackLayout
                             BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
                             <Label LineBreakMode="TailTruncation"
@@ -197,43 +249,42 @@
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="grades:Grade">
                                         <StackLayout>
-                                            <FlexLayout
-                                                BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                                                <Label LineBreakMode="TailTruncation"
-                                                       Text="{Binding .Column.Subject.Name, StringFormat='{0} –'}"
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"
+                                                  BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
+                                                <Label Grid.Column="0"
+                                                       LineBreakMode="WordWrap"
                                                        Style="{StaticResource SmallLabelStyle}"
-                                                       VerticalTextAlignment="Center" />
-                                                <Label
-                                                    FlexLayout.Shrink="0"
-                                                    Text="{Binding  .Content}"
-                                                    TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}"
-                                                    Style="{StaticResource SmallLabelStyle}"
-                                                    VerticalTextAlignment="Center"
-                                                    Margin="4, 0" />
-                                                <Label MaxLines="1"
-                                                       FlexLayout.Shrink="0"
-                                                       FlexLayout.Grow="1"
+                                                       VerticalTextAlignment="Start">
+                                                    <Label.FormattedText>
+                                                        <FormattedString>
+                                                            <Span Text="{Binding .Column.Subject.Name, StringFormat='{0} – '}" />
+                                                            <Span Text="{Binding .Content}"
+                                                                  TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}" />
+                                                        </FormattedString>
+                                                    </Label.FormattedText>
+                                                </Label>
+                                                <Label Grid.Column="1"
+                                                       LineBreakMode="NoWrap"
                                                        HorizontalTextAlignment="End"
+                                                       VerticalTextAlignment="Start"
                                                        Text="{Binding .DateModify, StringFormat='{0:dd.MM}'}"
-                                                       BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}"
-                                                       Style="{StaticResource SmallLabelStyle}"
-                                                       VerticalTextAlignment="Center" />
-                                            </FlexLayout>
+                                                       Style="{StaticResource SmallLabelStyle}" />
+                                            </Grid>
                                         </StackLayout>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </StackLayout>
                         </StackLayout>
-                    </Frame>
-                    <Frame
+                    </Border>
+                    <Border
                         VerticalOptions="Center"
-                        CornerRadius="10"
-                        HasShadow="False"
+                        StrokeShape="RoundRectangle 10" StrokeThickness="0" Padding="20"
+                        
                         BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                        <Frame.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding OpenTab}"
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenPage}"
                                                   CommandParameter="{layout:NameOfType Type={x:Type exams:ExamsView}}" />
-                        </Frame.GestureRecognizers>
+                        </Border.GestureRecognizers>
                         <StackLayout
                             BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
                             <Label LineBreakMode="TailTruncation"
@@ -252,52 +303,54 @@
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="exams:Exam">
                                         <StackLayout>
-                                            <Grid
-                                                BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-
-                                                <Label LineBreakMode="TailTruncation"
-                                                       Text="{Binding .Subject.Name, StringFormat='{0} –'}"
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"
+                                                  BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
+                                                <Label Grid.Column="0"
+                                                       LineBreakMode="WordWrap"
                                                        Style="{StaticResource SmallLabelStyle}"
-                                                       VerticalTextAlignment="Center" />
-                                                <Label LineBreakMode="TailTruncation" Grid.Column="1"
-                                                       Text="{Binding  Type}"
-                                                       TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}"
-                                                       Style="{StaticResource SmallLabelStyle}"
-                                                       VerticalTextAlignment="Center" />
-                                                <StackLayout Grid.Column="2" Spacing="0" VerticalOptions="Center"
-                                                             Orientation="Horizontal">
-                                                    <Label LineBreakMode="TailTruncation"
-                                                           Text="{Binding Deadline, StringFormat='{0:dd.MM}'}"
-                                                           BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}"
-                                                           Style="{StaticResource SmallLabelStyle}"
-                                                           VerticalTextAlignment="Center" />
-                                                </StackLayout>
+                                                       VerticalTextAlignment="Start">
+                                                    <Label.FormattedText>
+                                                        <FormattedString>
+                                                            <Span Text="{Binding .Subject.Name, StringFormat='{0} – '}" />
+                                                            <Span Text="{Binding Type}"
+                                                                  TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}" />
+                                                        </FormattedString>
+                                                    </Label.FormattedText>
+                                                </Label>
+                                                <Label Grid.Column="1"
+                                                       LineBreakMode="NoWrap"
+                                                       HorizontalTextAlignment="End"
+                                                       VerticalTextAlignment="Start"
+                                                       Text="{Binding Deadline, StringFormat='{0:dd.MM}'}"
+                                                       Style="{StaticResource SmallLabelStyle}" />
                                             </Grid>
                                         </StackLayout>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </StackLayout>
                         </StackLayout>
-                    </Frame>
-                    <Frame
+                    </Border>
+                    <Border
                         VerticalOptions="Center"
-                        CornerRadius="10"
-                        HasShadow="False"
+                        StrokeShape="RoundRectangle 10" StrokeThickness="0" Padding="20"
+                        
                         BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                        <Frame.GestureRecognizers>
-                            <TapGestureRecognizer Command="{Binding OpenTab}"
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenPage}"
                                                   CommandParameter="{layout:NameOfType Type={x:Type homework:HomeworkView}}" />
-                        </Frame.GestureRecognizers>
+                        </Border.GestureRecognizers>
                         <StackLayout
                             BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                            <Label LineBreakMode="TailTruncation"
-                                   FontSize="Medium"
-                                   Text="{x:Static resx:Strings.HomeworkTabTitle}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" BackgroundColor="Transparent">
+                                <Label LineBreakMode="TailTruncation"
+                                       FontSize="Medium"
+                                       Text="{x:Static resx:Strings.HomeworkTabTitle}" />
+                                <Label x:Name="HomeworkToDoLabel"
+                                       Grid.Column="1"
+                                       FontSize="Small"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Dark={StaticResource DarkSecondaryTextColor}, Light={StaticResource LightSecondaryTextColor}}" />
+                            </Grid>
                             <BoxView Style="{StaticResource SeparatorStyle}" Margin="0, 5" />
                             <StackLayout
                                 BindableLayout.ItemsSource="{Binding .}"
@@ -312,38 +365,38 @@
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="homework:Homework">
                                         <StackLayout>
-                                            <Grid
-                                                BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-
-                                                <Label LineBreakMode="TailTruncation"
-                                                       Text="{Binding .Subject.Name, StringFormat='{0} –'}"
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"
+                                                  BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}">
+                                                <Label Grid.Column="0"
+                                                       LineBreakMode="WordWrap"
                                                        Style="{StaticResource SmallLabelStyle}"
-                                                       VerticalTextAlignment="Center" />
-                                                <Label LineBreakMode="TailTruncation" Grid.Column="1"
-                                                       Text="{Binding  Content}"
-                                                       TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}"
-                                                       Style="{StaticResource SmallLabelStyle}"
-                                                       VerticalTextAlignment="Center" />
-                                                <StackLayout Grid.Column="2" Spacing="0" VerticalOptions="Center"
-                                                             Orientation="Horizontal">
-                                                    <Label LineBreakMode="TailTruncation"
-                                                           BackgroundColor="{AppThemeBinding Dark={StaticResource DarkDashboardControlColor}, Light={StaticResource LightDashboardControlColor}}"
-                                                           Text="{Binding .Deadline, StringFormat='{0:dd.MM}'}"
-                                                           Style="{StaticResource SmallLabelStyle}"
-                                                           VerticalTextAlignment="Center" />
-                                                </StackLayout>
+                                                       VerticalTextAlignment="Start">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding IsCompleted}" Value="True">
+                                                            <Setter Property="Opacity" Value="0.5" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                    <Label.FormattedText>
+                                                        <FormattedString>
+                                                            <Span Text="{Binding .Subject.Name, StringFormat='{0} – '}" />
+                                                            <Span Text="{Binding Content}"
+                                                                  TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}" />
+                                                        </FormattedString>
+                                                    </Label.FormattedText>
+                                                </Label>
+                                                <Label Grid.Column="1"
+                                                       LineBreakMode="NoWrap"
+                                                       HorizontalTextAlignment="End"
+                                                       VerticalTextAlignment="Start"
+                                                       Text="{Binding .Deadline, StringFormat='{0:dd.MM}'}"
+                                                       Style="{StaticResource SmallLabelStyle}" />
                                             </Grid>
                                         </StackLayout>
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </StackLayout>
                         </StackLayout>
-                    </Frame>
+                    </Border>
                 </StackLayout>
             </ScrollView>
         </RefreshView>

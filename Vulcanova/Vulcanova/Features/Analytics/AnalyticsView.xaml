@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout:ReactiveSheetPage
+    x:TypeArguments="analytics:AnalyticsViewModel"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:resx="clr-namespace:Vulcanova.Resources"
+    xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+    xmlns:analytics="clr-namespace:Vulcanova.Features.Analytics"
+    xmlns:vulcanovaIos="clr-namespace:Vulcanova.Core.Layout.PlatformSpecific.iOS"
+    x:Class="Vulcanova.Features.Analytics.AnalyticsView"
+    vulcanovaIos:Sheet.Height="545"
+    vulcanovaIos:Sheet.PrefersGrabberVisible="False"
+    BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
+    <layout:SheetPage.Content>
+        <Grid RowDefinitions="Auto,*" RowSpacing="12" Padding="0, 16, 0, 0">
+            <Label Style="{StaticResource TitleLabelStyle}"
+                   Padding="16, 0"
+                   Margin="{OnPlatform iOS='0,0,32,0'}"
+                   Text="{x:Static resx:Strings.AnalyticsTitle}" />
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Spacing="20" Padding="16, 0, 16, 32" BackgroundColor="Transparent">
+                    <Label Text="{x:Static resx:Strings.AnalyticsDescription}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center" BackgroundColor="Transparent">
+                            <Label Text="{x:Static resx:Strings.AnalyticsInstalls}" />
+                            <Label FontSize="Small"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   Text="{x:Static resx:Strings.AnalyticsInstallsDescription}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1"
+                                VerticalOptions="Center"
+                                SemanticProperties.Description="{x:Static resx:Strings.AnalyticsInstalls}"
+                                IsToggled="{Binding Settings.ReportInstalls}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center" BackgroundColor="Transparent">
+                            <Label Text="{x:Static resx:Strings.AnalyticsErrors}" />
+                            <Label FontSize="Small"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   Text="{x:Static resx:Strings.AnalyticsErrorsDescription}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1"
+                                VerticalOptions="Center"
+                                SemanticProperties.Description="{x:Static resx:Strings.AnalyticsErrors}"
+                                IsToggled="{Binding Settings.ReportErrors}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center" BackgroundColor="Transparent">
+                            <Label Text="{x:Static resx:Strings.AnalyticsCrashes}" />
+                            <Label FontSize="Small"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   Text="{x:Static resx:Strings.AnalyticsCrashesDescription}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1"
+                                VerticalOptions="Center"
+                                SemanticProperties.Description="{x:Static resx:Strings.AnalyticsCrashes}"
+                                IsToggled="{Binding Settings.ReportCrashes}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnInstallIdTapped" />
+                        </Grid.GestureRecognizers>
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center" BackgroundColor="Transparent">
+                            <Label Text="{x:Static resx:Strings.AnalyticsInstallId}" />
+                            <Label FontSize="Small"
+                                   LineBreakMode="CharacterWrap"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   Text="{Binding InstallId}" />
+                        </VerticalStackLayout>
+                        <layout:TintedCachedImage x:Name="CopyIcon"
+                                                  Grid.Column="1"
+                                                  WidthRequest="22"
+                                                  HeightRequest="22"
+                                                  VerticalOptions="Center"
+                                                  Source="resource://Vulcanova.Resources.Icons.clipboard.svg"
+                                                  SemanticProperties.Description="{x:Static resx:Strings.CopyErrorButton}"
+                                                  TintColor="{AppThemeBinding Light={StaticResource LightPrimaryColor}, Dark={StaticResource DarkPrimaryColor}}" />
+                    </Grid>
+                    <Label FontSize="Small"
+                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                           Text="{x:Static resx:Strings.AnalyticsChangeLater}" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+    </layout:SheetPage.Content>
+</layout:ReactiveSheetPage>

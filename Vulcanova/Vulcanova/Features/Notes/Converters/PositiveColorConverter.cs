@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Globalization;
 using Vulcanova.Core.Layout;
-using Xamarin.Forms;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Notes.Converters;
 

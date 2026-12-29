@@ -1,62 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<xamForms:ReactiveContentPage x:TypeArguments="local:SettingsViewModel" xmlns="http://xamarin.com/schemas/2014/forms"
+<xamForms:ReactiveContentPage x:TypeArguments="local:SettingsViewModel" xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                              xmlns:xamForms="clr-namespace:ReactiveUI.XamForms;assembly=ReactiveUI.XamForms"
-                              xmlns:local="clr-namespace:Vulcanova.Features.Settings;assembly=Vulcanova"
-                              xmlns:resx="clr-namespace:Vulcanova.Resources;assembly=Vulcanova"
+                              xmlns:xamForms="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
+                              xmlns:local="clr-namespace:Vulcanova.Features.Settings"
+                              xmlns:ios="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;assembly=Microsoft.Maui.Controls"
+                              xmlns:views="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+                              xmlns:resx="clr-namespace:Vulcanova.Resources"
                               IconImageSource="{OnPlatform iOS=settings-outline@3x.png, Android=ic_settings_outline}"
                               Title="{x:Static resx:Strings.SettingsTabTitle}"
                               x:Class="Vulcanova.Features.Settings.SettingsView">
     <ContentPage.Content>
         <TableView Intent="Settings">
             <TableRoot>
+                <TableSection Title="{x:Static resx:Strings.SettingsAppearanceSection}">
+                    <ViewCell ios:Cell.DefaultBackgroundColor="Transparent" x:Name="ThemeCell" Tapped="OnThemeTapped">
+                        <Grid VerticalOptions="Center" Margin="20, 0" ColumnDefinitions="Auto,*">
+                            <Label Text="{x:Static resx:Strings.SettingsTheme}"
+                                   FontSize="{OnPlatform iOS=17, Default=14}"
+                                   VerticalTextAlignment="Center" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding ThemeName}"
+                                   HorizontalTextAlignment="End"
+                                   VerticalTextAlignment="Center"
+                                   FontSize="{OnPlatform iOS=17, Default=Small}" />
+                        </Grid>
+                    </ViewCell>
+                    <ViewCell ios:Cell.DefaultBackgroundColor="Transparent" x:Name="ProfilePhotoCell" Tapped="OnProfilePhotoTapped">
+                        <Grid VerticalOptions="Center" Margin="20, 0" ColumnDefinitions="*,Auto">
+                            <Label Text="{x:Static resx:Strings.SettingsProfilePhoto}"
+                                   FontSize="{OnPlatform iOS=17, Default=14}"
+                                   VerticalTextAlignment="Center" />
+                            <views:AvatarView Grid.Column="1"
+                                              VerticalOptions="Center"
+                                              WidthRequest="30"
+                                              HeightRequest="30"
+                                              CornerRadius="15"
+                                              FontSize="12"
+                                              Text="{Binding AccountViewModel.Account.Pupil.Initials}"
+                                              ImageSource="{Binding AccountViewModel.ProfilePhoto}"
+                                              BackgroundColor="{AppThemeBinding Dark={StaticResource DarkTranslucentPrimaryColor}, Light={StaticResource LightTranslucentPrimaryColor}}"
+                                              TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}" />
+                        </Grid>
+                    </ViewCell>
+                </TableSection>
                 <TableSection Title="{x:Static resx:Strings.SettingsViewGradesSection}">
-                    <ViewCell x:Name="ValueOfPlusCell">
+                    <ViewCell ios:Cell.DefaultBackgroundColor="Transparent" x:Name="ValueOfPlusCell" Tapped="OnValueOfPlusTapped">
                         <Grid VerticalOptions="Center" Margin="20, 0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Label Text="{x:Static resx:Strings.GradesSettingsValueOfPlus}" />
+                            <Label Text="{x:Static resx:Strings.GradesSettingsValueOfPlus}"
+                                   FontSize="{OnPlatform iOS=17, Default=14}"
+                                   VerticalTextAlignment="Center" />
                             <Label
                                 x:Name="ValueOfPlusLabel"
                                 Grid.Column="1"
+                                Text="{Binding ValueOfPlus}"
                                 HorizontalTextAlignment="End"
                                 VerticalTextAlignment="Center"
-                                FontSize="Small" />
+                                FontSize="{OnPlatform iOS=17, Default=Small}" />
                         </Grid>
                     </ViewCell>
-                    <ViewCell x:Name="ValueOfMinusCell">
+                    <ViewCell ios:Cell.DefaultBackgroundColor="Transparent" x:Name="ValueOfMinusCell" Tapped="OnValueOfMinusTapped">
                         <Grid VerticalOptions="Center" Margin="20, 0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Label Text="{x:Static resx:Strings.GradesSettingsValueOfMinus}" />
+                            <Label Text="{x:Static resx:Strings.GradesSettingsValueOfMinus}"
+                                   FontSize="{OnPlatform iOS=17, Default=14}"
+                                   VerticalTextAlignment="Center" />
                             <Label
                                 x:Name="ValueOfMinusLabel"
                                 Grid.Column="1"
+                                Text="{Binding ValueOfMinus}"
                                 HorizontalTextAlignment="End"
                                 VerticalTextAlignment="Center"
-                                FontSize="Small" />
+                                FontSize="{OnPlatform iOS=17, Default=Small}" />
                         </Grid>
                     </ViewCell>
-                    <SwitchCell Text="{x:Static resx:Strings.SettingsForceAverageCalculationByApp}"
+                    <SwitchCell ios:Cell.DefaultBackgroundColor="Transparent" Text="{x:Static resx:Strings.SettingsForceAverageCalculationByApp}"
                                 On="{Binding ForceAverageCalculationByApp}" />
-                    <SwitchCell Text="{x:Static resx:Strings.GradeSettingsLongPressToShare}"
+                    <SwitchCell ios:Cell.DefaultBackgroundColor="Transparent" Text="{x:Static resx:Strings.GradeSettingsLongPressToShare}"
                                 On="{Binding LongPressToShareGrade}" />
+                    <SwitchCell ios:Cell.DefaultBackgroundColor="Transparent" Text="Hide sticks from old"
+                                On="{Binding HideFailingGrades}" />
+                </TableSection>
+                <TableSection Title="{x:Static resx:Strings.SettingsAttendanceSection}">
+                    <SwitchCell ios:Cell.DefaultBackgroundColor="Transparent" Text="{x:Static resx:Strings.SettingsShowAttendanceThreshold}"
+                                On="{Binding ShowAttendanceThreshold}" />
                 </TableSection>
                 <TableSection Title="{x:Static resx:Strings.SettingsMessagesSection}">
-                    <SwitchCell Text="{x:Static resx:Strings.SettingsDisableReadReceipts}"
+                    <SwitchCell ios:Cell.DefaultBackgroundColor="Transparent" Text="{x:Static resx:Strings.SettingsDisableReadReceipts}"
                                 On="{Binding DisableReadReceipts}" />
                 </TableSection>
+                <TableSection Title="{x:Static resx:Strings.SettingsPrivacySection}">
+                    <TextCell ios:Cell.DefaultBackgroundColor="Transparent" x:Name="AnalyticsCell"
+                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}"
+                              Text="{x:Static resx:Strings.AnalyticsTitle}"
+                              Tapped="OnAnalyticsTapped" />
+                </TableSection>
                 <TableSection Title="{x:Static resx:Strings.SettingsDebuggingSection}">
-                    <TextCell x:Name="NetworkDebuggingCell" Text="{x:Static resx:Strings.SettingsNetworkDebugging}" />
+                    <TextCell ios:Cell.DefaultBackgroundColor="Transparent" x:Name="NetworkDebuggingCell"
+                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}"
+                              Text="{x:Static resx:Strings.SettingsNetworkDebugging}"
+                              Tapped="OnNetworkDebuggingTapped" />
                 </TableSection>
                 <TableSection Title="{x:Static resx:Strings.SettingsAboutSection}">
-                    <TextCell x:Name="ContactCell" Text="{x:Static resx:Strings.SettingsAboutContact}" />
-                    <TextCell x:Name="AboutCell" Text="{x:Static resx:Strings.SettingsAboutApp}" />
+                    <TextCell ios:Cell.DefaultBackgroundColor="Transparent" x:Name="DiscordCell"
+                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}"
+                              Text="{x:Static resx:Strings.SettingsAboutContact}"
+                              Tapped="OnDiscordTapped" />
+                    <TextCell ios:Cell.DefaultBackgroundColor="Transparent" x:Name="DonationCell"
+                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}"
+                              Text="{x:Static resx:Strings.SettingsDonate}"
+                              Tapped="OnDonationTapped" />
+                    <TextCell ios:Cell.DefaultBackgroundColor="Transparent" x:Name="AboutCell"
+                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}"
+                              Text="{x:Static resx:Strings.SettingsAboutApp}"
+                              Tapped="OnAboutTapped" />
                 </TableSection>
             </TableRoot>
         </TableView>

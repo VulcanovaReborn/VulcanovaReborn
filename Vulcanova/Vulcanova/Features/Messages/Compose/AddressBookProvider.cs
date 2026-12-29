@@ -8,6 +8,7 @@ using Vulcanova.Core.Uonet;
 using Vulcanova.Features.Auth;
 using Vulcanova.Features.Auth.Accounts;
 using Vulcanova.Uonet.Api.MessageBox;
+using Vulcanova.Core.Journal;
 
 namespace Vulcanova.Features.Messages.Compose;
 
@@ -17,17 +18,20 @@ public class AddressBookProvider : UonetResourceProvider, IAddressBookProvider
     private readonly IAccountRepository _accountRepository;
     private readonly IAddressBookEntryRepository _addressBookEntryRepository;
     private readonly IApiClientFactory _apiClientFactory;
+    private readonly JournalClientProvider _journal;
 
     public AddressBookProvider(
         IMapper mapper,
         IAccountRepository accountRepository,
         IAddressBookEntryRepository addressBookEntryRepository,
-        IApiClientFactory apiClientFactory)
+        IApiClientFactory apiClientFactory,
+        JournalClientProvider journal)
     {
         _mapper = mapper;
         _accountRepository = accountRepository;
         _addressBookEntryRepository = addressBookEntryRepository;
         _apiClientFactory = apiClientFactory;
+        _journal = journal;
     }
 
     public IObservable<IEnumerable<AddressBookEntry>> GetAddressBookEntriesForBox(int accountId, Guid messageBoxId,
@@ -47,7 +51,7 @@ public class AddressBookProvider : UonetResourceProvider, IAddressBookProvider
             {
                 var onlineEntries = await FetchEntriesAsync(account, messageBoxId);
 
-                await _addressBookEntryRepository.UpsertEntriesAsync(onlineEntries);
+                await _addressBookEntryRepository.ReplaceEntriesInBoxAsync(messageBoxId, onlineEntries);
 
                 SetJustSynced(resourceKey);
 
@@ -61,8 +65,19 @@ public class AddressBookProvider : UonetResourceProvider, IAddressBookProvider
     }
     
     
+    public async Task RemoveEntriesInBoxAsync(Guid messageBoxId)
+    {
+        await _addressBookEntryRepository.ReplaceEntriesInBoxAsync(messageBoxId, []);
+        ForgetLastSync(GetResourceKey(messageBoxId));
+    }
+
     private async Task<AddressBookEntry[]> FetchEntriesAsync(Account account, Guid messageBoxId)
     {
+        if (account.UsesJournalClient)
+        {
+            return await _journal.Client.GetRecipientsAsync(account, messageBoxId);
+        }
+
         var query = new GetMessageBoxAddressBookQuery(messageBoxId);
 
         var client =  await _apiClientFactory.GetAuthenticatedAsync(account);

@@ -8,3 +8,4 @@ Vulcanova.sln.DotSettings.user
 # Mobile.BuildTools
 appsettings.json
 appsettings.*.json
+.DS_Store

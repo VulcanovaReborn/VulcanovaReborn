@@ -1,3 +1,6 @@
+using Vulcanova.Resources;
+using System.Reactive.Disposables.Fluent;
+using System.Reactive.Disposables;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -5,7 +8,7 @@ using System.Reactive.Linq;
 using DynamicData;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Vulcanova.Core.Data;
 using Vulcanova.Core.Mvvm;
 using Vulcanova.Core.Rx;
@@ -17,7 +20,7 @@ using Unit = System.Reactive.Unit;
 
 namespace Vulcanova.Features.Attendance;
 
-public class AttendanceDetailedViewModel : ViewModelBase, INavigatedAware
+public partial class AttendanceDetailedViewModel : ViewModelBase, INavigatedAware
 {
     public ReactiveCommand<bool, IReadOnlyDictionary<DateTime, List<LessonViewModel>>> GetAttendanceEntries { get; }
 
@@ -28,21 +31,24 @@ public class AttendanceDetailedViewModel : ViewModelBase, INavigatedAware
     
     public ReactiveCommand<Unit, Unit> JustifyLessonsAttendance { get; }
 
-    [ObservableAsProperty] private IReadOnlyDictionary<DateTime, List<LessonViewModel>> Entries { get; }
+    private readonly ObservableAsPropertyHelper<IReadOnlyDictionary<DateTime, List<LessonViewModel>>> _entries;
+    private IReadOnlyDictionary<DateTime, List<LessonViewModel>> Entries => _entries?.Value;
 
-    [Reactive] public IReadOnlyCollection<LessonViewModel> CurrentDayEntries { get; private set; }
+    [Reactive] public partial IReadOnlyCollection<LessonViewModel> CurrentDayEntries { get; private set; }
 
-    [Reactive] public DateTime SelectedDay { get; set; } = DateTime.Today;
+    [Reactive] public partial DateTime SelectedDay { get; set; } = DateTime.Today;
 
-    [Reactive] public bool JustificationMode { get; set; }
+    [Reactive] public partial bool JustificationMode { get; set; }
 
 
     private readonly ILessonsService _lessonsService;
+    private bool _hasJustJustified;
 
 
     public AttendanceDetailedViewModel(
         ILessonsService lessonsService,
         AccountContext accountContext,
+        CurrentDay currentDay,
         INavigationService navigationService) : base(navigationService)
     {
         _lessonsService = lessonsService;
@@ -55,14 +61,17 @@ public class AttendanceDetailedViewModel : ViewModelBase, INavigatedAware
         // this way we don't hit the aforementioned XF bug
         // currentEntriesSource
         //     .Connect()
-        //     .ObserveOn(RxApp.MainThreadScheduler)
+        //     .ObserveOn(RxSchedulers.MainThreadScheduler)
         //     .Bind(out _currentDayEntries)
         //     .Subscribe();
 
         GetAttendanceEntries = ReactiveCommand.CreateFromObservable((bool forceSync) =>
-            GetEntries(accountContext.Account.Id, SelectedDay, forceSync));
+            RefreshAfterJustification(GetEntries(accountContext.Account.Id, SelectedDay, forceSync)
+                    .SubscribeOn(RxSchedulers.TaskpoolScheduler))
+                .TakeUntilOtherMonth(SelectedDay, this.WhenAnyValue(vm => vm.SelectedDay))
+                .TakeUntilOtherAccount(accountContext));
 
-        GetAttendanceEntries.ToPropertyEx(this, vm => vm.Entries);
+        _entries = GetAttendanceEntries.ToProperty(this, vm => vm.Entries);
 
         ShowLessonDetails = ReactiveCommand.Create((AccountEntityId lessonId) =>
         {
@@ -111,7 +120,10 @@ public class AttendanceDetailedViewModel : ViewModelBase, INavigatedAware
             .Where(v => v == false)
             .BindTo(this, vm => vm.JustificationMode);
 
+        var lastDate = SelectedDay;
+
         this.WhenAnyValue(vm => vm.SelectedDay)
+            .Skip(1)
             .Subscribe((d) =>
             {
                 if (Entries != null)
@@ -122,15 +134,17 @@ public class AttendanceDetailedViewModel : ViewModelBase, INavigatedAware
                     }
                 }
 
-                if (Entries == null || !Entries.TryGetValue(SelectedDay.Date, out _))
+                if (Entries == null || lastDate.Month != d.Month || !Entries.TryGetValue(d.Date, out _))
                 {
                     GetAttendanceEntries.Execute(false).SubscribeAndIgnoreErrors();
                 }
+
+                lastDate = d;
             });
 
         this.WhenAnyValue(vm => vm.Entries)
             .CombineLatest(this.WhenAnyValue(vm => vm.SelectedDay))
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
             .Subscribe(tuple =>
             {
                 var (entries, selectedDay) = tuple;
@@ -166,15 +180,20 @@ public class AttendanceDetailedViewModel : ViewModelBase, INavigatedAware
                         CurrentDayEntries
                             .Where(e => e.IsSelected)
                             .Select(e => e.Lesson)
-                    }
-                },
-                useModalNavigation: true);
+                    },
+                    { KnownNavigationParameters.UseModalNavigation, true }
+                });
         }, selectedAnyJustifiable);
         
         accountContext.WhenAnyValue(ctx => ctx.Account)
             .WhereNotNull()
             .Select(_ => false)
-            .InvokeCommand(GetAttendanceEntries);
+            .InvokeCommandWhenReady(GetAttendanceEntries)
+            .DisposeWith(Disposables);
+
+        currentDay.WhenPassed(() => SelectedDay)
+            .Subscribe(day => SelectedDay = day)
+            .DisposeWith(Disposables);
     }
 
     private IObservable<IReadOnlyDictionary<DateTime, List<LessonViewModel>>> GetEntries(int accountId,
@@ -182,6 +201,21 @@ public class AttendanceDetailedViewModel : ViewModelBase, INavigatedAware
     {
         return _lessonsService.GetLessonsByMonth(accountId, monthAndYear, forceSync)
             .Select(ToDictionary);
+    }
+
+    private IObservable<T> RefreshAfterJustification<T>(IObservable<T> entries)
+    {
+        if (!_hasJustJustified)
+        {
+            return entries;
+        }
+
+        _hasJustJustified = false;
+
+        return entries.Catch((Exception exception) => Observable.Throw<T>(
+            new ExceptionDescriptor(exception).Kind == ExceptionKind.SessionError
+                ? exception
+                : new InvalidOperationException(Strings.JustificationSentRefreshFailed, exception)));
     }
 
     private static IReadOnlyDictionary<DateTime, List<LessonViewModel>> ToDictionary(IEnumerable<Lesson> lessons)
@@ -200,17 +234,18 @@ public class AttendanceDetailedViewModel : ViewModelBase, INavigatedAware
         if (parameters.TryGetValue("didJustify", out bool reload) && reload)
         {
             DisableJustificationMode.Execute(default).Subscribe();
-            GetAttendanceEntries.Execute(true).Subscribe();
+            _hasJustJustified = true;
+            GetAttendanceEntries.Execute(true).SubscribeAndIgnoreErrors();
         }
     }
 }
 
-public class LessonViewModel : ReactiveObject
+public partial class LessonViewModel : ReactiveObject
 {
     public Lesson Lesson { get; }
 
     [Reactive]
-    public bool IsSelected { get; set; }
+    public partial bool IsSelected { get; set; }
 
     public LessonViewModel(Lesson lesson, bool isSelected)
     {

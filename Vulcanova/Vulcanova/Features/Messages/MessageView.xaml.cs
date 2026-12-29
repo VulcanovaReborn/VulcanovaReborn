@@ -4,15 +4,15 @@ using System.Threading.Tasks;
 using Prism.Navigation;
 using ReactiveUI;
 using Vulcanova.Resources;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Messages;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class MessageView : IInitializeAsync
 {
     private readonly ToolbarItem _replyItem;
+    private readonly ToolbarItem _trashItem;
 
     public MessageView()
     {
@@ -23,13 +23,28 @@ public partial class MessageView : IInitializeAsync
             Text = Strings.MessageReplyButton
         };
 
+        _trashItem = new ToolbarItem
+        {
+            Text = Strings.MessageMoveToTrash,
+#if IOS
+            IconImageSource = "trash-outline.png"
+#endif
+        };
+
         this.WhenActivated(disposable =>
         {
             this.OneWayBind(ViewModel, vm => vm.Reply, v => v._replyItem.Command)
                 .DisposeWith(disposable);
 
+            this.OneWayBind(ViewModel, vm => vm.MoveToTrash, v => v._trashItem.Command)
+                .DisposeWith(disposable);
+
             ViewModel.Reply.CanExecute
-                .Subscribe(ConfigureToolbarItems)
+                .Subscribe(canReply => ShowToolbarItem(_replyItem, canReply))
+                .DisposeWith(disposable);
+
+            this.WhenAnyValue(v => v.ViewModel.CanMoveToTrash)
+                .Subscribe(canMove => ShowToolbarItem(_trashItem, canMove))
                 .DisposeWith(disposable);
         });
     }
@@ -39,19 +54,20 @@ public partial class MessageView : IInitializeAsync
     // with a delay. The command is still bound in WhenActivated.
     public Task InitializeAsync(INavigationParameters parameters)
     {
-        ConfigureToolbarItems(ViewModel!.CanReply);
+        ShowToolbarItem(_trashItem, ViewModel!.CanMoveToTrash);
+        ShowToolbarItem(_replyItem, ViewModel.CanReply);
         return Task.CompletedTask;
     }
 
-    private void ConfigureToolbarItems(bool canReply)
+    private void ShowToolbarItem(ToolbarItem item, bool isVisible)
     {
-        if (canReply && !ToolbarItems.Contains(_replyItem))
+        if (isVisible && !ToolbarItems.Contains(item))
         {
-            ToolbarItems.Add(_replyItem);
+            ToolbarItems.Add(item);
         }
-        else if (!canReply && ToolbarItems.Contains(_replyItem))
+        else if (!isVisible)
         {
-            ToolbarItems.Remove(_replyItem);
+            ToolbarItems.Remove(item);
         }
     }
 }

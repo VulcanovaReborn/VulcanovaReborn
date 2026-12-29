@@ -42,7 +42,7 @@ public class TimetableEntryService : UonetResourceProvider, ITimetableEntryServi
 
             observer.OnNext(items);
 
-            if (ShouldSync(resourceKey) || forceSync)
+            if (!account.UsesJournalClient && (ShouldSync(resourceKey) || forceSync))
             {
                 var onlineEntries = await FetchEntriesForMonthAndYear(account, from.Date, to.Date);
 
@@ -89,4 +89,4 @@ public class TimetableEntryService : UonetResourceProvider, ITimetableEntryServi
     protected override TimeSpan OfflineDataLifespan => TimeSpan.FromHours(1);
 }
 
-public sealed record TimetableUpdatedEvent(int AccountId) : UonetDataUpdatedEvent;
+public sealed record TimetableUpdatedEvent(int AccountId, bool IsSynced = true) : UonetDataUpdatedEvent(AccountId);

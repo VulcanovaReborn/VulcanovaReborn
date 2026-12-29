@@ -46,12 +46,14 @@ public static class TimetableBuilder
 
                 if (change.Change.Type is ChangeType.Rescheduled)
                 {
-                    lessonToUpdate.Change.RescheduleKind = TimetableListEntry.RescheduleKind.Removed;
+                    lessonToUpdate.Change.RescheduleKind = change.IsAppliedInPlace
+                        ? TimetableListEntry.RescheduleKind.Added
+                        : TimetableListEntry.RescheduleKind.Removed;
                 }
             }
 
 
-            if (change.Change.Type is ChangeType.Rescheduled
+            if (change.Change.Type is ChangeType.Rescheduled && !change.IsAppliedInPlace
                 // for now a hack to not display "ghost" lessons
                 && (change.Subject != null || lessonToUpdate != null))
             {

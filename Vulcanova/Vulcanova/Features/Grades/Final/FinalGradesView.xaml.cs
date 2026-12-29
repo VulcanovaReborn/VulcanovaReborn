@@ -1,7 +1,7 @@
 using System.Reactive.Disposables;
 using ReactiveUI;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -10,7 +10,6 @@ using Vulcanova.Core.Rx;
 
 namespace Vulcanova.Features.Grades.Final;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class FinalGradesView
 {
     public FinalGradesView()
@@ -34,7 +33,7 @@ public partial class FinalGradesView
                     : enumeratedGrades;
             }
 
-            if (Device.RuntimePlatform == Device.iOS)
+            if (Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.iOS)
             {
                 this.OneWayBind(ViewModel, vm => vm.FinalGradeItems, v => v.FinalGradesList.ItemsSource, GradesSelector, TimeSpan.FromMilliseconds(50))
                     .DisposeWith(disposable);

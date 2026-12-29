@@ -1,11 +1,14 @@
-﻿using System;
+using Vulcanova.Core.Rx;
+using System.Reactive.Disposables.Fluent;
+using System.Reactive.Disposables;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Vulcanova.Core.Data;
 using Vulcanova.Core.Mvvm;
 using Vulcanova.Core.Uonet;
@@ -15,19 +18,20 @@ using Vulcanova.Features.Shared;
 
 namespace Vulcanova.Features.Notes;
 
-public class NotesViewModel : ViewModelBase
+public partial class NotesViewModel : ViewModelBase
 {
     public ReactiveCommand<bool, IReadOnlyCollection<Note>> GetNotesEntries { get; }
     public ReactiveCommand<AccountEntityId, Unit> ShowNoteDetails { get; }
 
-    [ObservableAsProperty] private IReadOnlyCollection<Note> Notes { get; }
+    private readonly ObservableAsPropertyHelper<IReadOnlyCollection<Note>> _notes;
+    private IReadOnlyCollection<Note> Notes => _notes?.Value;
 
     // ObservableCollection can't be used here: https://github.com/xamarin/Xamarin.Forms/issues/13268
-    [Reactive] public IReadOnlyCollection<NotesGroup> CurrentPeriodEntries { get; private set; }
-    [Reactive] public IEnumerable<Period> Periods { get; private set; }
-    [Reactive] public Period SelectedPeriod { get; private set; }
-    [Reactive] public AccountAwarePageTitleViewModel AccountViewModel { get; set; }
-    [Reactive] public Note SelectedNote { get; set; }
+    [Reactive] public partial IReadOnlyCollection<NotesGroup> CurrentPeriodEntries { get; private set; }
+    [Reactive] public partial IEnumerable<Period> Periods { get; private set; }
+    [Reactive] public partial Period SelectedPeriod { get; private set; }
+    [Reactive] public partial AccountAwarePageTitleViewModel AccountViewModel { get; set; }
+    [Reactive] public partial Note SelectedNote { get; set; }
 
     private readonly INotesService _notesService;
 
@@ -39,21 +43,25 @@ public class NotesViewModel : ViewModelBase
     {
         _notesService = notesService;
 
-        AccountViewModel = accountViewModel;
+        AccountViewModel = accountViewModel.DisposeWith(Disposables);
 
         var accountSetObservable = accountContext.WhenAnyValue(ctx => ctx.Account)
             .WhereNotNull();
         
         accountSetObservable.Select(a => a.Periods)
-            .BindTo(this, vm => vm.Periods);
+            .BindTo(this, vm => vm.Periods)
+            .DisposeWith(Disposables);
 
         accountSetObservable.Select(a => a.Periods.CurrentOrLast())
-            .BindTo(this, vm => vm.SelectedPeriod);
+            .BindTo(this, vm => vm.SelectedPeriod)
+            .DisposeWith(Disposables);
 
         GetNotesEntries = ReactiveCommand.CreateFromObservable((bool forceSync) =>
-            GetEntries(accountContext.Account.Id, forceSync));
+            GetEntries(accountContext.Account.Id, forceSync)
+                .SubscribeOn(RxSchedulers.TaskpoolScheduler)
+                .TakeUntilOtherAccount(accountContext));
 
-        GetNotesEntries.ToPropertyEx(this, vm => vm.Notes);
+        _notes = GetNotesEntries.ToProperty(this, vm => vm.Notes);
 
         this.WhenAnyValue(vm => vm.Notes,
                 vm => vm.SelectedPeriod)
@@ -82,7 +90,8 @@ public class NotesViewModel : ViewModelBase
 
         accountSetObservable
             .Select(_ => false)
-            .InvokeCommand(GetNotesEntries);
+            .InvokeCommandWhenReady(GetNotesEntries)
+            .DisposeWith(Disposables);
     }
 
     private IObservable<IReadOnlyCollection<Note>> GetEntries(int accountId, bool forceSync = false)

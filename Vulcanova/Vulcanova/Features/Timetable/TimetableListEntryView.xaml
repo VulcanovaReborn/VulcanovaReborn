@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<ContentView xmlns="http://xamarin.com/schemas/2014/forms"
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:Vulcanova.Features.Timetable;assembly=Vulcanova"
-             xmlns:converters="clr-namespace:Vulcanova.Core.Layout.Converters;assembly=Vulcanova"
-             xmlns:layout="clr-namespace:Vulcanova.Core.Layout;assembly=Vulcanova"
+             xmlns:local="clr-namespace:Vulcanova.Features.Timetable"
+             xmlns:converters="clr-namespace:Vulcanova.Core.Layout.Converters"
+             xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
              x:Class="Vulcanova.Features.Timetable.TimetableListEntryView"
              x:Name="View">
     <ContentView.Resources>
@@ -22,28 +21,21 @@
         </Style>
     </ContentView.Resources>
     <ContentView.Content>
-        <Grid Padding="20, 8" BindingContext="{x:Reference View}" ColumnSpacing="10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <Grid Padding="20, 8"
+              BindingContext="{x:Reference View}"
+              ColumnSpacing="10"
+              ColumnDefinitions="Auto,Auto,*,Auto">
             <Label
                 VerticalTextAlignment="Center"
                 HorizontalTextAlignment="Start"
                 FontSize="Large"
                 Padding="0, 0, 10, 0"
                 Text="{Binding Entry.No}" />
-            <StackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
-                <Label
-                    FontSize="Small"
-                    Text="{Binding Entry.Start, StringFormat='{0:HH:mm}'}" />
-                <Label
-                    FontSize="Small"
-                    Text="{Binding Entry.End, StringFormat='{0:HH:mm}'}" />
-            </StackLayout>
-            <StackLayout Grid.Column="2" Spacing="0">
+            <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center" BackgroundColor="Transparent">
+                <Label FontSize="Small" Text="{Binding Entry.Start, StringFormat='{0:HH:mm}'}" />
+                <Label FontSize="Small" Text="{Binding Entry.End, StringFormat='{0:HH:mm}'}" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="2" Spacing="0" BackgroundColor="Transparent">
                 <Label TextDecorations="{Binding Entry.Change, Converter={StaticResource TextDecorationsConverter}, TargetNullValue={x:Static TextDecorations.None}}">
                     <Label.Text>
                         <MultiBinding Converter="{StaticResource TimetableViewLessonNameConverter}">
@@ -52,27 +44,21 @@
                         </MultiBinding>
                     </Label.Text>
                 </Label>
-                <StackLayout Orientation="Horizontal">
-                    <Label
-                        FontSize="Small"
-                        Text="{Binding Entry.TeacherName}" />
+                <HorizontalStackLayout Spacing="6">
+                    <Label FontSize="Small" Text="{Binding Entry.TeacherName}" />
                     <Label FontSize="Small" Text="{Binding Entry.RoomName}" />
-                </StackLayout>
+                </HorizontalStackLayout>
                 <Label IsVisible="{Binding Entry.Change.ChangeNote, Converter={StaticResource NullToBooleanConverter}}"
-                       FontSize="Small" Text="{Binding Entry.Change.ChangeNote}" />
-            </StackLayout>
-            <Frame
+                       FontSize="Small"
+                       Text="{Binding Entry.Change.ChangeNote}" />
+            </VerticalStackLayout>
+            <layout:TintedCachedImage
                 Grid.Column="3"
-                HasShadow="False"
-                Padding="0">
-                <layout:TintedCachedImage
-                    VerticalOptions="Center"
-                    HeightRequest="22"
-                    WidthRequest="22"
-                    Source="resource://Vulcanova.Resources.Icons.chevron-right.svg"
-                    TintColor="{AppThemeBinding Light={StaticResource LightTertiaryTextColor}, Dark={StaticResource DarkTertiaryTextColor}}">
-                </layout:TintedCachedImage>
-            </Frame>
+                VerticalOptions="Center"
+                HeightRequest="22"
+                WidthRequest="22"
+                Source="resource://Vulcanova.Resources.Icons.chevron-right.svg"
+                TintColor="{AppThemeBinding Light={StaticResource LightTertiaryTextColor}, Dark={StaticResource DarkTertiaryTextColor}}" />
         </Grid>
     </ContentView.Content>
 </ContentView>

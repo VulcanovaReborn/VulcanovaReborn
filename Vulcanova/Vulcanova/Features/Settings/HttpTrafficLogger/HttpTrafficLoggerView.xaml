@@ -1,21 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<rxui:ReactiveContentPage x:TypeArguments="httpTrafficLogger:HttpTrafficLoggerViewModel" xmlns="http://xamarin.com/schemas/2014/forms"
-                              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                              xmlns:rxui="clr-namespace:ReactiveUI.XamForms;assembly=ReactiveUI.XamForms"
-                              xmlns:xe="clr-namespace:XamEffects;assembly=XamEffects"
-                              xmlns:httpTrafficLogger="clr-namespace:Vulcanova.Features.Settings.HttpTrafficLogger;assembly=Vulcanova"
-                              x:Class="Vulcanova.Features.Settings.HttpTrafficLogger.HttpTrafficLoggerView">
+<rxui:ReactiveContentPage x:TypeArguments="httpTrafficLogger:HttpTrafficLoggerViewModel"
+                          xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                          xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                          xmlns:rxui="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
+                          xmlns:xct="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+                          xmlns:httpTrafficLogger="clr-namespace:Vulcanova.Features.Settings.HttpTrafficLogger"
+                          xmlns:resx="clr-namespace:Vulcanova.Resources"
+                          x:Name="View"
+                          Title="{x:Static resx:Strings.SettingsNetworkDebugging}"
+                          x:Class="Vulcanova.Features.Settings.HttpTrafficLogger.HttpTrafficLoggerView">
     <ContentPage.Content>
-        <CollectionView x:Name="TrafficView">
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="httpTrafficLogger:HttpTrafficLogEntry">
-                    <httpTrafficLogger:HttpTrafficLoggerListEntry LogEntry="{Binding .}"
-                                                                  xe:TouchEffect.Color="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                                                                  xe:Commands.Tap="{Binding Source={RelativeSource AncestorType={x:Type httpTrafficLogger:HttpTrafficLoggerViewModel}}, Path=ShowEntryDetails}"
-                                                                  xe:Commands.TapParameter="{Binding .}"/>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+        <Grid RowDefinitions="Auto,*">
+            <SearchBar Text="{Binding SearchText}"
+                       Placeholder="{x:Static resx:Strings.HttpTrafficSearchPlaceholder}"
+                       IsSpellCheckEnabled="False"
+                       IsTextPredictionEnabled="False"
+                       BackgroundColor="Transparent"
+                       TextColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}"
+                       PlaceholderColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                       CancelButtonColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+            <CollectionView x:Name="TrafficView" Grid.Row="1">
+                <CollectionView.EmptyView>
+                    <Label Padding="16"
+                           HorizontalTextAlignment="Center"
+                           Text="{x:Static resx:Strings.HttpTrafficNoResultsLabel}" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="httpTrafficLogger:HttpTrafficLogEntry">
+                        <httpTrafficLogger:HttpTrafficLoggerListEntry x:Name="ItemRoot" LogEntry="{Binding .}">
+                            <httpTrafficLogger:HttpTrafficLoggerListEntry.Behaviors>
+                                <xct:TouchBehavior
+                                    DefaultBackgroundColor="Transparent"
+                                    BindingContext="{Binding Source={x:Reference ItemRoot}, Path=BindingContext}"
+                                    PressedBackgroundColor="{StaticResource PressedOverlayColor}"
+                                    Command="{Binding Source={x:Reference View}, Path=ViewModel.ShowEntryDetails}"
+                                    CommandParameter="{Binding .}" />
+                            </httpTrafficLogger:HttpTrafficLoggerListEntry.Behaviors>
+                        </httpTrafficLogger:HttpTrafficLoggerListEntry>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
     </ContentPage.Content>
 </rxui:ReactiveContentPage>

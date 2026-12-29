@@ -4,12 +4,11 @@ using System.Reactive.Linq;
 using ReactiveMarbles.ObservableEvents;
 using ReactiveUI;
 using Vulcanova.Core.Layout;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Messages.Compose;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class ComposeMessageView
 {
     public ComposeMessageView()
@@ -18,13 +17,15 @@ public partial class ComposeMessageView
 
         this.WhenActivated(disposable =>
         {
-            ToEntry.Events()
-                .Focused
+            Observable.FromEventPattern<FocusEventArgs>(
+                    h => ToEntry.Focused += h,
+                    h => ToEntry.Focused -= h)
                 .Subscribe(_ => ViewModel.IsPickingRecipient = true)
                 .DisposeWith(disposable);
 
-            ToEntry.Events()
-                .Unfocused
+            Observable.FromEventPattern<FocusEventArgs>(
+                    h => ToEntry.Unfocused += h,
+                    h => ToEntry.Unfocused -= h)
                 .Subscribe(_ => ViewModel.IsPickingRecipient = false)
                 .DisposeWith(disposable);
             
@@ -50,8 +51,9 @@ public partial class ComposeMessageView
                 .DisposeWith(disposable);
 
             ViewModel.Send.CanExecute
-                .Select(x => ThemeUtility.GetThemedColorByResourceKey(x ? "PrimaryColor" : "BorderColor"))
-                .BindTo(this, v => v.SendImage.TintColor)
+                .Select(x => x ? "PrimaryColor" : "BorderColor")
+                .Subscribe(color => SendImage.SetAppThemeColor(TintedCachedImage.TintColorProperty,
+                    ThemeUtility.GetColor($"Light{color}"), ThemeUtility.GetColor($"Dark{color}")))
                 .DisposeWith(disposable);
         });
     }

@@ -1,26 +1,27 @@
 using System;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Vulcanova.Core.Mvvm;
+using Vulcanova.Core.Rx;
 using Vulcanova.Features.Auth;
 using Unit = System.Reactive.Unit;
 
 namespace Vulcanova.Core.Layout;
 
-public class HomeTabbedPageViewModel : ViewModelBase
+public partial class HomeTabbedPageViewModel : ViewModelBase
 {
     public ReactiveCommand<string, string> UpdateTitle { get; }
     public ReactiveCommand<Unit, Unit> SyncAccounts { get; }
 
-    [ObservableAsProperty]
-    public string Title { get; }
+    private readonly ObservableAsPropertyHelper<string> _title;
+    public string Title => _title?.Value;
 
     public HomeTabbedPageViewModel(INavigationService navigationService, AccountSyncService accountSyncService) : base(navigationService)
     {
         UpdateTitle = ReactiveCommand.Create<string, string>(t => t);
 
-        UpdateTitle.ToPropertyEx(this, vm => vm.Title);
+        _title = UpdateTitle.ToProperty(this, vm => vm.Title);
 
         SyncAccounts = ReactiveCommand.CreateFromTask<Unit, Unit>(async _ =>
         {
@@ -29,6 +30,6 @@ public class HomeTabbedPageViewModel : ViewModelBase
             return default;
         });
 
-        SyncAccounts.Execute().Subscribe();
+        SyncAccounts.Execute().SubscribeAndIgnoreErrors();
     }
 }

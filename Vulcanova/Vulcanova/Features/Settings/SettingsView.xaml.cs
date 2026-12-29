@@ -1,45 +1,51 @@
+using System;
 using System.Reactive;
 using System.Reactive.Linq;
-using System.Reactive.Disposables;
-using ReactiveMarbles.ObservableEvents;
 using ReactiveUI;
-using Xamarin.Forms.Xaml;
 
 namespace Vulcanova.Features.Settings;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class SettingsView
 {
     public SettingsView()
     {
         InitializeComponent();
+    }
 
-        this.WhenActivated(disposable =>
+    private void OnThemeTapped(object sender, EventArgs e)
+        => Execute(vm => vm.OpenThemePicker);
+
+    private void OnProfilePhotoTapped(object sender, EventArgs e)
+        => Execute(vm => vm.ChangeProfilePhoto);
+
+    private void OnValueOfPlusTapped(object sender, EventArgs e)
+        => Execute(vm => vm.OpenValueOfPlusPicker);
+
+    private void OnValueOfMinusTapped(object sender, EventArgs e)
+        => Execute(vm => vm.OpenValueOfMinusPicker);
+
+    private void OnAnalyticsTapped(object sender, EventArgs e)
+        => Execute(vm => vm.OpenAnalytics);
+
+    private void OnNetworkDebuggingTapped(object sender, EventArgs e)
+        => Execute(vm => vm.OpenHttpTrafficLogger);
+
+    private void OnDiscordTapped(object sender, EventArgs e)
+        => Execute(vm => vm.OpenDiscordServer);
+
+    private void OnDonationTapped(object sender, EventArgs e)
+        => Execute(vm => vm.OpenDonationPage);
+
+    private void OnAboutTapped(object sender, EventArgs e)
+        => Execute(vm => vm.OpenAboutPage);
+
+    private void Execute<TResult>(Func<SettingsViewModel, ReactiveCommand<Unit, TResult>> commandSelector)
+    {
+        if (BindingContext is not SettingsViewModel vm)
         {
-            ValueOfPlusCell.Events().Tapped
-                .Select(_ => Unit.Default)
-                .InvokeCommand(ViewModel, vm => vm.OpenValueOfPlusPicker)
-                .DisposeWith(disposable);
-                
-            ValueOfMinusCell.Events().Tapped
-                .Select(_ => Unit.Default)
-                .InvokeCommand(ViewModel, vm => vm.OpenValueOfMinusPicker)
-                .DisposeWith(disposable);
+            return;
+        }
 
-            this.OneWayBind(ViewModel, vm => vm.ValueOfPlus, v => v.ValueOfPlusLabel.Text)
-                .DisposeWith(disposable);
-                
-            this.OneWayBind(ViewModel, vm => vm.ValueOfMinus, v => v.ValueOfMinusLabel.Text)
-                .DisposeWith(disposable);
-
-            this.BindCommand(ViewModel, vm => vm.OpenHttpTrafficLogger, v => v.NetworkDebuggingCell)
-                .DisposeWith(disposable);
-
-            this.BindCommand(ViewModel, vm => vm.OpenAboutPage, v => v.AboutCell)
-                .DisposeWith(disposable);
-
-            this.BindCommand(ViewModel, vm => vm.StartComposingContactMail, v => v.ContactCell)
-                .DisposeWith(disposable);
-        });
+        commandSelector(vm).Execute(Unit.Default).Subscribe(_ => { }, _ => { });
     }
 }

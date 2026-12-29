@@ -62,4 +62,4 @@ public class AttendanceReportService : IAttendanceReportService
     }
 }
 
-public record AttendanceReportUpdatedEvent(int AccountId, float OverallAttendancePercentage) : UonetDataUpdatedEvent;
+public record AttendanceReportUpdatedEvent(int AccountId, float? OverallAttendancePercentage) : UonetDataUpdatedEvent(AccountId);

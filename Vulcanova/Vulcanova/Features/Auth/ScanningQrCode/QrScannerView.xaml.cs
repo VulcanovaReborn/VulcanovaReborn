@@ -1,25 +1,41 @@
 using System.Linq;
-using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using ReactiveMarbles.ObservableEvents;
+using System.Reactive.Subjects;
 using ReactiveUI;
-using Xamarin.Forms.Xaml;
+using ZXing.Net.Maui;
 
 namespace Vulcanova.Features.Auth.ScanningQrCode;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class QrScannerView
 {
+    private readonly Subject<string> _detectedCodes = new();
+
     public QrScannerView()
     {
         InitializeComponent();
 
+        CameraView.Options = new BarcodeReaderOptions
+        {
+            Formats = BarcodeFormat.QrCode,
+            AutoRotate = true,
+            Multiple = false
+        };
+
         this.WhenActivated(disposable =>
         {
-            this.CameraView.Events().OnDetected
-                .Select(args => args.BarcodeResults.First().RawValue)
+            _detectedCodes
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .InvokeCommand(ViewModel, vm => vm.ProcessQrCodeCommand)
                 .DisposeWith(disposable);
         });
+    }
+
+    private void CameraView_OnBarcodesDetected(object sender, BarcodeDetectionEventArgs e)
+    {
+        var value = e.Results?.FirstOrDefault()?.Value;
+        if (!string.IsNullOrEmpty(value))
+        {
+            _detectedCodes.OnNext(value);
+        }
     }
 }

@@ -41,12 +41,12 @@ public class ApiClientFactory : IApiClientFactory
 
     private static IApiClient CreateApiClient(ClientIdentity identity, string apiInstanceUrl, string accountContext)
     {
-        var (cert, privateKey, firebaseToken) = identity;
+        var (cert, privateKey) = identity;
 
         var signer =
             accountContext is not null
-                ? new ContextualRequestSigner(cert.Thumbprint, privateKey, firebaseToken, accountContext)
-                : new RequestSigner(cert.Thumbprint, privateKey, firebaseToken);
+                ? new ContextualRequestSigner(cert.Thumbprint, privateKey, accountContext)
+                : new RequestSigner(cert.Thumbprint, privateKey);
 
         return new ApiClient(signer, apiInstanceUrl);
     }

@@ -1,56 +1,70 @@
+using Vulcanova.Core.Rx;
+using System.Reactive.Disposables.Fluent;
+using System.Reactive.Disposables;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
+using Vulcanova.Features.Settings;
 using Vulcanova.Features.Shared;
 
 namespace Vulcanova.Features.Attendance.Report;
 
-public class AttendanceReportViewModel : ReactiveObject
+public partial class AttendanceReportViewModel : ReactiveObject, IDisposable
 {
-    [ObservableAsProperty]
-    private IReadOnlyCollection<AttendanceReport> Reports { get; }
+    private readonly CompositeDisposable _disposables = new();
+
+    private readonly ObservableAsPropertyHelper<IReadOnlyCollection<AttendanceReport>> _reports;
+    private IReadOnlyCollection<AttendanceReport> Reports => _reports?.Value;
 
     public ReactiveCommand<int, Unit> SelectReport { get; }
     
     [Reactive]
-    public AttendanceReport SelectedReport { get; private set; }
+    public partial AttendanceReport SelectedReport { get; private set; }
 
-    [ObservableAsProperty] public IEnumerable<object> ReportItems { get; }
+    private readonly ObservableAsPropertyHelper<IEnumerable<object>> _reportItems;
+    public IEnumerable<object> ReportItems => _reportItems?.Value;
 
     public AttendanceReportViewModel(
         IAttendanceReportRepository attendanceReportRepository,
-        AccountContext accountContext)
+        AccountContext accountContext,
+        AppSettings appSettings)
     {
-        var fetchReports = ReactiveCommand.CreateFromTask(async (Unit _) =>
-        {
-            var items = await attendanceReportRepository.GetAttendanceReportsAsync(accountContext.Account.Id);
+        var fetchReports = ReactiveCommand.CreateFromObservable((Unit _) =>
+            Observable.FromAsync(() => attendanceReportRepository.GetAttendanceReportsAsync(accountContext.Account.Id))
+                .Select(items => Array.AsReadOnly(items.OrderBy(x => x.Subject.Name).ToArray()))
+                .TakeUntilOtherAccount(accountContext));
 
-            return Array.AsReadOnly(items.OrderBy(x => x.Subject.Name).ToArray());
-        });
+        _reports = fetchReports.ToProperty(this, vm => vm.Reports);
 
-        fetchReports.ToPropertyEx(this, vm => vm.Reports);
-
-        this.WhenAnyValue(vm => vm.Reports)
+        _reportItems = this.WhenAnyValue(vm => vm.Reports)
             .WhereNotNull()
-            .Select(reports => reports.Cast<object>().Prepend(reports.CalculateOverallAttendance()))
-            .ToPropertyEx(this, vm => vm.ReportItems);
+            .CombineLatest(appSettings.WhenAnyValue(settings => settings.ShowAttendanceThreshold), CreateItems)
+            .ToProperty(this, vm => vm.ReportItems);
 
         accountContext.WhenAnyValue(ctx => ctx.Account)
             .WhereNotNull()
             .Select(_ => Unit.Default)
-            .InvokeCommand(fetchReports);
+            .Merge(MessageBus.Current.Listen<AttendanceReportUpdatedEvent>()
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
+                .Where(e => e.AccountId == accountContext.Account?.Id)
+                .Select(_ => Unit.Default))
+            .InvokeCommandWhenReady(fetchReports)
+            .DisposeWith(_disposables);
 
         SelectReport = ReactiveCommand.Create((int index) =>
         {
             SelectedReport = Reports.ElementAtOrDefault(index);
         });
-
-        MessageBus.Current.Listen<AttendanceReportUpdatedEvent>()
-            .Select(_ => Unit.Default)
-            .InvokeCommand(fetchReports);
     }
+
+    private static IEnumerable<object> CreateItems(IReadOnlyCollection<AttendanceReport> reports, bool showsThreshold) =>
+        reports.CalculateOverallAttendance() is { } overallAttendance
+            ? reports.Select(object (report) => new AttendanceReportItem(report, showsThreshold)).Prepend(overallAttendance).ToArray()
+            : [];
+
+    public void Dispose() => _disposables.Dispose();
 }

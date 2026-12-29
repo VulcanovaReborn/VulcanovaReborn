@@ -2,6 +2,7 @@
 using System.Threading.Tasks;
 using LiteDB.Async;
 using Vulcanova.Features.Auth;
+using Vulcanova.Core.Data;
 
 namespace Vulcanova.Features.Notes;
 
@@ -26,10 +27,7 @@ public class NotesRepository : INotesRepository, IHasAccountRemovalCleanup
 
     public async Task UpdateNoteEntriesAsync(IEnumerable<Note> entries, int accountId, int pupilId)
     {
-        await _db.GetCollection<Note>()
-            .DeleteManyAsync(h => h.Id.AccountId == accountId && h.PupilId == pupilId);
-
-        await _db.GetCollection<Note>().UpsertAsync(entries);
+        await _db.ReplaceAsync(h => h.Id.AccountId == accountId && h.PupilId == pupilId, entries);
     }
 
     async Task IHasAccountRemovalCleanup.DoPostRemovalCleanUpAsync(int accountId)

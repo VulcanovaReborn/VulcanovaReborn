@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using LiteDB.Async;
 using Vulcanova.Features.Auth;
+using Vulcanova.Core.Data;
 
 namespace Vulcanova.Features.Grades;
 
@@ -18,14 +19,20 @@ public class GradesRepository : IGradesRepository, IHasAccountRemovalCleanup
     public async Task<IEnumerable<Grade>> GetGradesForPupilAsync(int accountId, int pupilId, int periodId)
     {
         return (await _db.GetCollection<Grade>()
-                .FindAsync(g => g.PupilId == pupilId && g.Id.AccountId == accountId && g.Column.PeriodId == periodId))
+                .Query().Where(g => g.PupilId == pupilId && g.Id.AccountId == accountId && g.Column.PeriodId == periodId).ToListAsync())
             .OrderBy(g => g.Column.Subject.Name)
-            .ThenBy(g => g.DateCreated);
+            .ThenBy(g => g.DateCreated)
+            .ToArray();
     }
 
     public async Task UpdatePupilGradesAsync(IEnumerable<Grade> newGrades)
     {
         await _db.GetCollection<Grade>().UpsertAsync(newGrades);
+    }
+
+    public async Task ReplacePeriodGradesAsync(int accountId, int periodId, IEnumerable<Grade> grades)
+    {
+        await _db.ReplaceAsync(g => g.Id.AccountId == accountId && g.Column.PeriodId == periodId, grades);
     }
 
     async Task IHasAccountRemovalCleanup.DoPostRemovalCleanUpAsync(int accountId)

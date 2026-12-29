@@ -1,47 +1,36 @@
 using System;
 using System.Reactive;
+using Mopups.Services;
 using Prism.Navigation;
 using Prism.Services;
 using ReactiveUI;
+using Vulcanova.Core.Layout.Controls;
 using Vulcanova.Core.Mvvm;
 using Vulcanova.Features.Auth;
 using Vulcanova.Features.Shared;
-using Vulcanova.Resources;
-using Xamarin.Essentials;
 
 namespace Vulcanova.Core.Layout;
 
 public class ErrorHandlingNavigationPageViewModel : ViewModelBase
 {
-    protected ErrorHandlingNavigationPageViewModel(INavigationService navigationService,
+    public ErrorHandlingNavigationPageViewModel(
+        INavigationService navigationService,
         IPageDialogService dialogService,
-        IAccountRepository accountRepository,
-        AccountContext accountContext) : base(navigationService)
+        AccountsManager accountsManager) : base(navigationService)
     {
         ShowErrorDetails = ReactiveCommand.CreateFromTask(async (Exception ex) =>
         {
-            var result = await dialogService.DisplayAlertAsync(Strings.ErrorAlertTitle, ex.ToString(),
-                Strings.ReportErrorButton, Strings.IgnoreErrorButton);
-
-            if (result)
-            {
-                await Browser.OpenAsync("https://github.com/VulcanovaApp/Vulcanova/issues",
-                    BrowserLaunchMode.SystemPreferred);
-            }
-
+            await MopupService.Instance.PushAsync(new ErrorDetailsPopup(ex.ToString()));
             return Unit.Default;
         });
 
-        ShowSignInAlert = ReactiveCommand.CreateFromTask(async () =>
+        ShowSignInAlert = ReactiveCommand.CreateFromTask(async (Exception ex) =>
         {
-            await accountRepository.DeleteByIdAsync(accountContext.Account.Id);
-
-            await navigationService.NavigateAsync("/OnboardingNavigationPage/IntroView");
-
+            await accountsManager.RemoveExpiredAccountsAsync(ex);
             return Unit.Default;
         });
     }
-    
+
     public ReactiveCommand<Exception, Unit> ShowErrorDetails { get; }
-    public ReactiveCommand<Unit, Unit> ShowSignInAlert { get; }
+    public ReactiveCommand<Exception, Unit> ShowSignInAlert { get; }
 }

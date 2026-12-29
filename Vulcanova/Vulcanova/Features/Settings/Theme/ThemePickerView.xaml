@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<rxui:ReactiveContentPage x:TypeArguments="local:ThemePickerViewModel"
+                          xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                          xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                          xmlns:rxui="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
+                          xmlns:local="clr-namespace:Vulcanova.Features.Settings.Theme"
+                          xmlns:resx="clr-namespace:Vulcanova.Resources"
+                          Title="{x:Static resx:Strings.SettingsTheme}"
+                          x:Class="Vulcanova.Features.Settings.Theme.ThemePickerView">
+    <ContentPage.Content>
+        <TableView Intent="Settings">
+            <TableRoot x:Name="TableRoot" />
+        </TableView>
+    </ContentPage.Content>
+</rxui:ReactiveContentPage>

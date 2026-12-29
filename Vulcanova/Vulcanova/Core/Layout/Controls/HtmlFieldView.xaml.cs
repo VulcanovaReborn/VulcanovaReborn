@@ -1,9 +1,7 @@
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
 
 namespace Vulcanova.Core.Layout.Controls;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class HtmlFieldView
 {
     public static readonly BindableProperty NameProperty =
@@ -11,16 +9,16 @@ public partial class HtmlFieldView
 
     public string Name
     {
-        get => (string) GetValue(NameProperty);
+        get => (string)GetValue(NameProperty);
         set => SetValue(NameProperty, value);
     }
-        
+
     public static readonly BindableProperty ValueProperty =
         BindableProperty.Create(nameof(Value), typeof(string), typeof(HtmlFieldView));
 
     public string Value
     {
-        get => (string) GetValue(ValueProperty);
+        get => (string)GetValue(ValueProperty);
         set => SetValue(ValueProperty, value);
     }
 

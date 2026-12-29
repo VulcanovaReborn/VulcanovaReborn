@@ -1,17 +1,17 @@
 using System.Reactive;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
-using Xamarin.Essentials;
+using ReactiveUI.SourceGenerators;
+using Microsoft.Maui.ApplicationModel.DataTransfer;
 
 namespace Vulcanova.Features.Settings.HttpTrafficLogger.Details;
 
-public sealed class HttpTrafficLoggerEntryDetailsViewModel : ReactiveObject, IInitialize
+public sealed partial class HttpTrafficLoggerEntryDetailsViewModel : ReactiveObject, IInitialize
 {
     [Reactive]
-    public HttpTrafficLogEntry Entry { get; private set; }
+    public partial HttpTrafficLogEntry Entry { get; private set; }
     
-    [Reactive] public int SelectedTabIndex { get; set; }
+    [Reactive] public partial int SelectedTabIndex { get; set; }
     
     public ReactiveCommand<Unit, Unit> CopyDetailsToClipboard { get; }
 

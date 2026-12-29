@@ -20,4 +20,5 @@ public class TimetableChangeEntry
     public string TeacherName { get; set; }
     public string RoomName { get; set; }
     public Change Change { get; set; }
+    public bool IsAppliedInPlace { get; set; }
 }

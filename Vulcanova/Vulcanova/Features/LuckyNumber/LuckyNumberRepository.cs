@@ -23,6 +23,12 @@ public class LuckyNumberRepository : ILuckyNumberRepository, IHasAccountRemovalC
             && date.Date == l.Date.Date);
     }
 
+    public async Task<bool> HasAnyNumberSinceAsync(int accountId, DateTime date)
+    {
+        return await _db.GetCollection<LuckyNumber>()
+            .ExistsAsync(l => l.AccountId == accountId && l.Number != 0 && l.Date >= date);
+    }
+
     public async Task AddAsync(LuckyNumber luckyNumber)
     {
         await _db.GetCollection<LuckyNumber>().InsertAsync(luckyNumber);

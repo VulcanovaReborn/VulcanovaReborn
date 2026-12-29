@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout:SheetPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                  xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+                  xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls"
+                  xmlns:xct="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+                  xmlns:resx="clr-namespace:Vulcanova.Resources"
+                  x:Class="Vulcanova.Features.Announcements.AnnouncementDetails.AnnouncementDetailsView"
+                  x:Name="View"
+                  BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
+    <layout:SheetPage.Content>
+        <Grid RowDefinitions="Auto,*" Padding="0, 16" BindingContext="{x:Reference View}">
+            <Label Style="{StaticResource TitleLabelStyle}"
+                   Margin="{OnPlatform iOS='16,0,48,0', Default='16,0'}"
+                   MaxLines="4"
+                   LineBreakMode="TailTruncation"
+                   Text="{Binding Announcement.Name}" />
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Padding="16, 16" Spacing="16" BackgroundColor="Transparent">
+                    <controls:HtmlFieldView Name="{x:Static resx:Strings.AnnouncementCreatorLabel}"
+                                            IsVisible="{Binding Announcement.CreatorName, Converter={xct:IsNotNullConverter}}"
+                                            Value="{Binding Announcement.CreatorName}" />
+                    <controls:HtmlFieldView Name="{x:Static resx:Strings.AnnouncementDateLabel}"
+                                            IsVisible="{Binding Announcement.Date, Converter={xct:IsNotNullConverter}}"
+                                            Value="{Binding Announcement.Date, StringFormat='{0:d}'}" />
+                    <controls:HtmlFieldView Name="{x:Static resx:Strings.AnnouncementValidUntilLabel}"
+                                            IsVisible="{Binding Announcement.DateTo, Converter={xct:IsNotNullConverter}}"
+                                            Value="{Binding Announcement.DateTo, StringFormat='{0:d}'}" />
+                    <controls:HtmlFieldView Name="{x:Static resx:Strings.AnnouncementContentLabel}"
+                                            Value="{Binding Announcement.Content}" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+    </layout:SheetPage.Content>
+</layout:SheetPage>

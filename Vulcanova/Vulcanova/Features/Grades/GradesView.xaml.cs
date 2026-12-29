@@ -1,10 +1,8 @@
 using System.Reactive.Disposables;
 using ReactiveUI;
-using Xamarin.Forms.Xaml;
 
 namespace Vulcanova.Features.Grades;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class GradesView
 {
     public GradesView()

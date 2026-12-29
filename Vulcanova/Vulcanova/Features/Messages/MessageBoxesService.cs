@@ -4,8 +4,11 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
+using Vulcanova.Core.Journal;
 using Vulcanova.Core.Uonet;
+using Vulcanova.Features.Auth;
 using Vulcanova.Features.Auth.Accounts;
+using Vulcanova.Features.Shared;
 using Vulcanova.Uonet.Api.MessageBox;
 
 namespace Vulcanova.Features.Messages;
@@ -15,15 +18,21 @@ public class MessageBoxesService : UonetResourceProvider, IMessageBoxesService
     private readonly IApiClientFactory _apiClientFactory;
     private readonly IMapper _mapper;
     private readonly IMessageBoxesRepository _messageBoxesRepository;
+    private readonly JournalClientProvider _journal;
+    private readonly IHasAccountRemovalCleanup _messagesCleanUp;
 
     public MessageBoxesService(
         IApiClientFactory apiClientFactory,
         IMapper mapper,
-        IMessageBoxesRepository messageBoxesRepository)
+        IMessageBoxesRepository messageBoxesRepository,
+        JournalClientProvider journal,
+        AccountRemovalMessagesCleanUpService messagesCleanUp)
     {
         _apiClientFactory = apiClientFactory;
         _mapper = mapper;
         _messageBoxesRepository = messageBoxesRepository;
+        _journal = journal;
+        _messagesCleanUp = messagesCleanUp;
     }
 
     public IObservable<IEnumerable<MessageBox>> GetMessageBoxesByAccountId(Account account, bool forceSync = false)
@@ -31,6 +40,14 @@ public class MessageBoxesService : UonetResourceProvider, IMessageBoxesService
         return Observable.Create<IEnumerable<MessageBox>>(async observer =>
         {
             var accountId = account.Id;
+
+            if (account.UsesJournalClient)
+            {
+                observer.OnNext(await GetJournalMessageBoxesAsync(account));
+                observer.OnCompleted();
+                return;
+            }
+
             var resourceKey = GetResourceKey(accountId);
 
             var items = await _messageBoxesRepository.GetMessageBoxesForAccountAsync(accountId);
@@ -65,6 +82,22 @@ public class MessageBoxesService : UonetResourceProvider, IMessageBoxesService
         }
 
         await _messageBoxesRepository.UpdateMessageBoxesForAccountAsync(box.Id.AccountId, boxes);
+    }
+
+    private async Task<IEnumerable<MessageBox>> GetJournalMessageBoxesAsync(Account account)
+    {
+        var stored = (await _messageBoxesRepository.GetMessageBoxesForAccountAsync(account.Id)).ToArray();
+        var current = _journal.Client.GetMessageBoxes(account);
+
+        if (stored.Select(x => x.GlobalKey).SequenceEqual(current.Select(x => x.GlobalKey)))
+        {
+            return stored;
+        }
+
+        await _messagesCleanUp.DoPostRemovalCleanUpAsync(account.Id);
+        await _messageBoxesRepository.UpdateMessageBoxesForAccountAsync(account.Id, current);
+
+        return current;
     }
 
     private async Task<MessageBox[]> FetchMessageBoxesAsync(Account account)

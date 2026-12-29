@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using LiteDB.Async;
+using Vulcanova.Core.Data;
 
 namespace Vulcanova.Features.Messages;
 
@@ -15,7 +16,7 @@ public class MessageBoxesRepository : IMessageBoxesRepository
 
     public async Task<IEnumerable<MessageBox>> GetMessageBoxesForAccountAsync(int accountId)
     {
-        return await _db.GetCollection<MessageBox>().FindAsync(b => b.Id.AccountId == accountId);
+        return await _db.GetCollection<MessageBox>().Query().Where(b => b.Id.AccountId == accountId).ToListAsync();
     }
 
     public async Task<MessageBox> GetSelectedForAccountAsync(int accountId)
@@ -26,9 +27,7 @@ public class MessageBoxesRepository : IMessageBoxesRepository
 
     public async Task UpdateMessageBoxesForAccountAsync(int accountId, IEnumerable<MessageBox> boxes)
     {
-        await _db.GetCollection<MessageBox>().DeleteManyAsync(e => e.Id.AccountId == accountId);
-
-        await _db.GetCollection<MessageBox>().UpsertAsync(boxes);
+        await _db.ReplaceAsync(e => e.Id.AccountId == accountId, boxes);
     }
 
     public async Task UpdateMessageBoxAsync(MessageBox box)

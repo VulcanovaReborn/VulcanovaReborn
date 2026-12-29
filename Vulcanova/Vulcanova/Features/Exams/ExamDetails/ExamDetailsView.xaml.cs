@@ -1,10 +1,9 @@
 using Prism.Navigation;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Exams.ExamDetails;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class ExamDetailsView : INavigationAware
 {
     public static readonly BindableProperty ExamProperty =

@@ -9,5 +9,5 @@ public interface ITimetableChangesRepository
     Task<IEnumerable<TimetableChangeEntry>> GetEntriesForPupilAsync(int accountId, int pupilId,
         DateTime monthAndYear);
 
-    Task UpsertEntriesAsync(IEnumerable<TimetableChangeEntry> entries, DateTime monthAndYear);
+    Task UpsertEntriesAsync(int accountId, IEnumerable<TimetableChangeEntry> entries, DateTime monthAndYear);
 }

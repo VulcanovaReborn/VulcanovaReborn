@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
-using Xamarin.Forms;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Auth.Accounts;
 
@@ -9,7 +10,7 @@ public class PupilToInitialsConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
         value switch
         {
-            Pupil p => $"{p.FirstName[0]}{p.Surname[0]}",
+            Pupil p => p.Initials,
             { } => throw new ArgumentException($"Unsupported argument of type {value.GetType()}",
                 nameof(value)),
             null => throw new ArgumentNullException(nameof(value))

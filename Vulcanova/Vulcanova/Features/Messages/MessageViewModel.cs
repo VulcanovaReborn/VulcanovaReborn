@@ -5,36 +5,70 @@ using System.Reactive.Linq;
 using Prism.Navigation;
 using Prism.Services;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
+using Vulcanova.Features.Settings;
 using Vulcanova.Features.Messages.Compose;
+using Vulcanova.Features.Shared;
 using Vulcanova.Resources;
 using Vulcanova.Uonet.Api.MessageBox;
-using Xamarin.Essentials;
+using Microsoft.Maui.ApplicationModel;
 
 namespace Vulcanova.Features.Messages;
 
-public class MessageViewModel : ReactiveObject, IInitialize
+public partial class MessageViewModel : ReactiveObject, IInitialize
 {
     public ReactiveCommand<string, Unit> OpenAttachment { get; }
     
     public ReactiveCommand<Unit, Unit> ShowSeenByDialog { get; }
     
     public ReactiveCommand<Unit, INavigationResult> Reply { get; }
+
+    public ReactiveCommand<Unit, Unit> MoveToTrash { get; }
+
+    public ReactiveCommand<Unit, Message> LoadContent { get; }
+
+    private readonly ObservableAsPropertyHelper<bool> _isLoadingContent;
+    public bool IsLoadingContent => _isLoadingContent?.Value ?? false;
     
     [Reactive]
-    public Message Message { get; private set; }
+    public partial Message Message { get; private set; }
 
-    [ObservableAsProperty]
-    public bool ShowReadByControls { get; set; }
+    private readonly ObservableAsPropertyHelper<bool> _showReadByControls;
+    public bool ShowReadByControls => _showReadByControls?.Value ?? false;
 
-    [ObservableAsProperty]
-    public int ReadBy { get; set; }
+    private readonly ObservableAsPropertyHelper<int> _readBy;
+    public int ReadBy => _readBy?.Value ?? 0;
     
-    [ObservableAsProperty]
-    public bool CanReply { get; set; }
+    private readonly ObservableAsPropertyHelper<bool> _canReply;
+    public bool CanReply => _canReply?.Value ?? false;
 
-    public MessageViewModel(IPageDialogService dialogService, INavigationService navigationService)
+    private readonly ObservableAsPropertyHelper<bool> _canMoveToTrash;
+    public bool CanMoveToTrash => _canMoveToTrash?.Value ?? false;
+
+    public MessageViewModel(IPageDialogService dialogService, INavigationService navigationService,
+        IMessagesService messagesService, AccountContext accountContext, AppSettings appSettings)
     {
+        LoadContent = ReactiveCommand.CreateFromTask(async () =>
+        {
+            var revealsReading = appSettings.DisableReadReceipts
+                                 && Message.Folder == MessageBoxFolder.Received
+                                 && Message.DateRead == null
+                                 && messagesService.LoadingContentMarksAsRead(accountContext.Account);
+
+            if (revealsReading && !await dialogService.DisplayAlertAsync(Strings.MessageReadReceiptTitle,
+                    Strings.MessageReadReceiptMessage, Strings.MessageReadReceiptAccept, Strings.CommonCancel))
+            {
+                return Message;
+            }
+
+            return await messagesService.LoadContentAsync(Message);
+        });
+
+        LoadContent.Subscribe(message => Message = message);
+
+        _isLoadingContent = LoadContent.IsExecuting.ToProperty(this, vm => vm.IsLoadingContent,
+            scheduler: RxSchedulers.MainThreadScheduler);
+
         OpenAttachment = ReactiveCommand.CreateFromTask(async (string url) =>
         {
             await Browser.OpenAsync(url);
@@ -57,31 +91,57 @@ public class MessageViewModel : ReactiveObject, IInitialize
             await dialogService.DisplayAlertAsync(Strings.WhoSeenMessageDialogTitle, message, "OK");
         });
 
-        Reply = ReactiveCommand.CreateFromTask(async (Unit _) => await navigationService.NavigateAsync(nameof(ComposeMessageView), useModalNavigation: true,
-            parameters: new NavigationParameters
+        Reply = ReactiveCommand.CreateFromTask(async (Unit _) => await navigationService.NavigateAsync(nameof(ComposeMessageView),
+            new NavigationParameters
             {
-                {nameof(ComposeMessageViewModel.MessageBoxId), Message.MessageBoxId},
-                {"InReplyTo", Message}
+                { nameof(ComposeMessageViewModel.MessageBoxId), Message.MessageBoxId },
+                { "InReplyTo", Message },
+                { KnownNavigationParameters.UseModalNavigation, true }
             }), this.WhenAnyValue(vm => vm.Message)
             .WhereNotNull()
-            .Select(m => m.Folder == MessageBoxFolder.Received));
+            .Select(m => m.Folder == MessageBoxFolder.Received
+                         && messagesService.CanReplyToMessages(accountContext.Account))
+            .CombineLatest(LoadContent.IsExecuting, (canReply, isLoading) => canReply && !isLoading));
 
-        Reply.CanExecute.ToPropertyEx(this, vm => vm.CanReply);
+        _canReply = Reply.CanExecute.ToProperty(this, vm => vm.CanReply);
 
-        this.WhenAnyValue(vm => vm.Message)
+        MoveToTrash = ReactiveCommand.CreateFromTask(async () =>
+        {
+            if (!await dialogService.DisplayAlertAsync(Strings.MessageMoveToTrashTitle, Message.Subject,
+                    Strings.MessageMoveToTrash, Strings.CommonCancel))
+            {
+                return;
+            }
+
+            await messagesService.MoveMessageToTrashAsync(Message);
+            await navigationService.GoBackAsync();
+        });
+
+        _canMoveToTrash = this.WhenAnyValue(vm => vm.Message)
+            .WhereNotNull()
+            .Select(m => m.Folder != MessageBoxFolder.Deleted
+                         && messagesService.CanMoveMessagesToTrash(accountContext.Account))
+            .ToProperty(this, vm => vm.CanMoveToTrash);
+
+        _showReadByControls = this.WhenAnyValue(vm => vm.Message)
             .WhereNotNull()
             .Select(m => m.Folder == MessageBoxFolder.Sent)
-            .ToPropertyEx(this, vm => vm.ShowReadByControls);
+            .ToProperty(this, vm => vm.ShowReadByControls);
 
-        this.WhenAnyValue(vm => vm.Message)
+        _readBy = this.WhenAnyValue(vm => vm.Message)
             .WhereNotNull()
             .Select(m => m.Receiver.Count(c => c.HasRead == 1))
-            .ToPropertyEx(this, vm => vm.ReadBy);
+            .ToProperty(this, vm => vm.ReadBy);
     }
 
 
     public void Initialize(INavigationParameters parameters)
     {
         Message = (Message) parameters[nameof(Message)];
+
+        if (Message.NeedsContentRefresh)
+        {
+            LoadContent.Execute().Subscribe(_ => { }, _ => { });
+        }
     }
 }

@@ -2,7 +2,8 @@ using System;
 using System.Globalization;
 using Vulcanova.Features.Auth.Accounts;
 using Vulcanova.Resources;
-using Xamarin.Forms;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Auth.AccountPicker;
 
@@ -29,7 +30,7 @@ public sealed class AccountDisplayNameConverter : IValueConverter
 
         if (value is null)
         {
-            throw new ArgumentNullException(nameof(value));
+            return string.Empty;
         }
 
         throw new ArgumentException($"Unsupported argument of type {value.GetType()}",

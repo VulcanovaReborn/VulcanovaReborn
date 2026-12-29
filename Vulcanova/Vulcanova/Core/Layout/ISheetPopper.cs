@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
-using Xamarin.Forms;
+using System.Threading.Tasks;
+using Microsoft.Maui.Controls;
 
 namespace Vulcanova.Core.Layout;
 
@@ -13,6 +13,7 @@ public interface ISheetPopper
 
     void PushSheet(Page page);
     void PopSheet();
+    Task PopSheetAsync();
 }
 
 public class SheetEventArgs

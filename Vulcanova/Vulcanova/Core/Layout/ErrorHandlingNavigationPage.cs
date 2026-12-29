@@ -1,11 +1,11 @@
+using System;
+using System.Linq;
 using System.Reactive;
-using System.Reactive.Disposables;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using FFImageLoading.Svg.Forms;
+using Mopups.Services;
 using ReactiveUI;
-using ReactiveUI.XamForms;
-using Rg.Plugins.Popup.Contracts;
+using ReactiveUI.Maui;
 using Vulcanova.Core.Layout.Controls;
 using Vulcanova.Core.Rx;
 using Vulcanova.Resources;
@@ -15,49 +15,47 @@ namespace Vulcanova.Core.Layout;
 public abstract class ErrorHandlingNavigationPage<TViewModel> : ReactiveNavigationPage<TViewModel>
     where TViewModel : ErrorHandlingNavigationPageViewModel
 {
-    public ErrorHandlingNavigationPage(IPopupNavigation navigationService)
+    private IDisposable _errorHandler;
+
+    protected override void OnParentSet()
     {
-        this.WhenActivated(disposable =>
+        base.OnParentSet();
+
+        _errorHandler?.Dispose();
+        _errorHandler = Parent == null ? null : Interactions.Errors.RegisterHandler(HandleErrorAsync);
+    }
+
+    private async Task HandleErrorAsync(IInteractionContext<ExceptionDescriptor, Unit> ctx)
+    {
+        var (title, message, icon, action, command, parameter) = ctx.Input.Kind switch
         {
-            Interactions.Errors.RegisterHandler(async ctx =>
-            {
-                var (title, message, icon, action, command, parameter) = ctx.Input.Kind switch
-                {
-                    ExceptionKind.SessionError => (
-                        Strings.SessionErrorPopupTitle,
-                        Strings.SessionErrorAlertMessage,
-                        SvgImageSource.FromResource("Vulcanova.Resources.Icons.alert-circle-outline.svg"),
-                        Strings.SessionErrorAlertAction,
-                        ViewModel.ShowSignInAlert,
-                        Unit.Default),
+            ExceptionKind.SessionError => (
+                Strings.SessionErrorPopupTitle,
+                Strings.SessionErrorAlertMessage,
+                "resource://Vulcanova.Resources.Icons.alert-circle-outline.svg",
+                Strings.SessionErrorAlertAction,
+                (ICommand)ViewModel.ShowSignInAlert,
+                (object)ctx.Input.Exception),
 
-                    ExceptionKind.MaintenanceBreak => (
-                        Strings.MaintenanceBreakErrorPopupTitle,
-                        Strings.MaintenanceBreakErrorPopupMessage,
-                        SvgImageSource.FromResource("Vulcanova.Resources.Icons.alert-circle-outline.svg"),
-                        Strings.ShowErrorDetails,
-                        ViewModel.ShowErrorDetails,
-                        ctx.Input.Exception),
+            _ => (
+                Strings.ErrorAlertTitle,
+                ctx.Input.Exception.Message,
+                "resource://Vulcanova.Resources.Icons.close-circle.svg",
+                Strings.ShowErrorDetails,
+                (ICommand)ViewModel.ShowErrorDetails,
+                (object)ctx.Input.Exception)
+        };
 
-                    _ => (
-                        Strings.ErrorAlertTitle,
-                        ctx.Input.Exception.Message,
-                        SvgImageSource.FromResource("Vulcanova.Resources.Icons.close-circle.svg"),
-                        Strings.ShowErrorDetails,
-                        (ICommand)ViewModel.ShowErrorDetails,
-                        (object)ctx.Input.Exception)
-                };
+        var popup = new SnackPopup(title, message, icon, action, command, parameter);
 
-                var popup = new SnackPopup(title, message, icon, action, command, parameter);
+        await MopupService.Instance.PushAsync(popup);
+        await Task.Delay(5000);
 
-                await navigationService.PushAsync(popup);
+        if (MopupService.Instance.PopupStack.Contains(popup))
+        {
+            await MopupService.Instance.RemovePageAsync(popup);
+        }
 
-                await Task.Delay(5000);
-
-                await navigationService.RemovePageAsync(popup);
-
-                ctx.SetOutput(Unit.Default);
-            }).DisposeWith(disposable);
-        });
+        ctx.SetOutput(Unit.Default);
     }
 }

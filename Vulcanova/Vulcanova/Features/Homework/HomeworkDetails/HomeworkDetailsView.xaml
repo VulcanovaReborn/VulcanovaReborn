@@ -1,45 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <layout:ReactiveSheetPage x:TypeArguments="homeworkDetails:HomeworkDetailsViewModel"
-                          xmlns="http://xamarin.com/schemas/2014/forms"
+                          xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                           xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                          xmlns:resx="clr-namespace:Vulcanova.Resources;assembly=Vulcanova"
-                          xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls;assembly=Vulcanova"
-                          xmlns:homeworkDetails="clr-namespace:Vulcanova.Features.Homework.HomeworkDetails;assembly=Vulcanova"
-                          xmlns:layout="clr-namespace:Vulcanova.Core.Layout;assembly=Vulcanova"
+                          xmlns:resx="clr-namespace:Vulcanova.Resources"
+                          xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls"
+                          xmlns:homeworkDetails="clr-namespace:Vulcanova.Features.Homework.HomeworkDetails"
+                          xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+                          xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
                           xmlns:models="clr-namespace:Vulcanova.Uonet.Api.Common.Models;assembly=Vulcanova.Uonet"
                           x:Class="Vulcanova.Features.Homework.HomeworkDetails.HomeworkDetailsView"
                           x:Name="View"
                           BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
-    <layout:SheetPage.Resources>
+    <ContentPage.Resources>
         <ResourceDictionary>
             <Style ApplyToDerivedTypes="true" TargetType="StackLayout">
                 <Setter Property="BackgroundColor"
                         Value="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}" />
+                <Setter Property="Spacing" Value="6" />
             </Style>
             <homeworkDetails:BooleanToYesNoConverter x:Key="YesNoConverter" />
         </ResourceDictionary>
-    </layout:SheetPage.Resources>
-    <ContentView.Content>
-        <StackLayout Padding="0, 8">
+    </ContentPage.Resources>
+    <layout:SheetPage.Content>
+        <Grid RowDefinitions="Auto,*"
+              Padding="0, 8"
+              BindingContext="{Binding Source={x:Reference View}, Path=ViewModel}">
             <StackLayout Padding="16, 8">
                 <Label Style="{StaticResource TitleLabelStyle}"
-                       HorizontalOptions="FillAndExpand"
+                       HorizontalOptions="Fill"
                        LineBreakMode="TailTruncation"
                        Margin="{OnPlatform iOS='0,0,32,0'}"
                        Text="{Binding Homework.Subject.Name}" />
+                <Label FontSize="Small"
+                       IsVisible="{Binding Homework.IsCustom}"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                       Text="{x:Static resx:Strings.CustomEntryAddedByUser}" />
             </StackLayout>
-            <ScrollView>
+            <ScrollView Grid.Row="1">
                 <StackLayout Padding="16, 8" Spacing="16">
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.HomeworkCreatorLabel}"
+                                            IsVisible="{Binding Homework.IsCustom, Converter={toolkit:InvertedBoolConverter}}"
                                             Value="{Binding Homework.CreatorName}" />
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.HomeworkCreatedOnLabel}"
+                                            IsVisible="{Binding Homework.DateCreated, Converter={toolkit:IsNotNullConverter}}"
                                             Value="{Binding Homework.DateCreated, StringFormat='{0:d}'}" />
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.HomeworkDueLabel}"
                                             Value="{Binding Homework.Deadline, StringFormat='{0:d}'}" />
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.HomeworkContentLabel}"
                                             Value="{Binding Homework.Content}" />
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.HomeworkRequiresAnswerLabel}"
+                                            IsVisible="{Binding Homework.IsCustom, Converter={toolkit:InvertedBoolConverter}}"
                                             Value="{Binding Homework.IsAnswerRequired, Converter={StaticResource YesNoConverter}}" />
                     <StackLayout BindableLayout.ItemsSource="{Binding Homework.Attachments}">
                         <BindableLayout.ItemTemplate>
@@ -47,7 +58,7 @@
                                 <StackLayout Orientation="Horizontal">
                                     <StackLayout.GestureRecognizers>
                                         <TapGestureRecognizer CommandParameter="{Binding Link}"
-                                                              Command="{Binding Source={RelativeSource AncestorType={x:Type homeworkDetails:HomeworkDetailsViewModel}}, Path=OpenAttachment}" />
+                                                              Command="{Binding Source={x:Reference View}, Path=ViewModel.OpenAttachment}" />
                                     </StackLayout.GestureRecognizers>
                                     <layout:TintedCachedImage
                                         WidthRequest="24"
@@ -60,8 +71,21 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </StackLayout>
+                    <Button Style="{StaticResource DefaultButtonStyle}"
+                            Text="{x:Static resx:Strings.HomeworkMarkAsDone}"
+                            Command="{Binding ToggleCompleted}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding Homework.IsCompleted}" Value="True">
+                                <Setter Property="Text" Value="{x:Static resx:Strings.HomeworkMarkAsNotDone}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <Button Style="{StaticResource DefaultButtonStyle}"
+                            IsVisible="{Binding Homework.IsCustom}"
+                            Text="{x:Static resx:Strings.CommonDelete}"
+                            Command="{Binding DeleteHomework}" />
                 </StackLayout>
             </ScrollView>
-        </StackLayout>
-    </ContentView.Content>
+        </Grid>
+    </layout:SheetPage.Content>
 </layout:ReactiveSheetPage>

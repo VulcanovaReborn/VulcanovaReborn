@@ -7,4 +7,5 @@ public interface IAverageGradesRepository
 {
     Task<IEnumerable<AverageGrade>> GetAverageGradesForPupilAsync(int accountId, int pupilId, int periodId);
     Task UpdatePupilAverageGradesAsync(IEnumerable<AverageGrade> newGrades);
+    Task ReplacePeriodGradesAsync(int accountId, int periodId, IEnumerable<AverageGrade> grades);
 }

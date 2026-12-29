@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using LiteDB.Async;
 using Vulcanova.Features.Auth.Accounts;
-using Xamarin.Essentials;
+using Microsoft.Maui.Storage;
 
 namespace Vulcanova.Features.Auth;
 
@@ -31,7 +31,7 @@ public class AccountRepository : IAccountRepository
 
     public async Task<IReadOnlyCollection<Account>> GetAccountsAsync()
     {
-        var items = (await _db.GetCollection<Account>().FindAllAsync().ConfigureAwait(false)).ToArray();
+        var items = (await _db.GetCollection<Account>().FindAllAsync()).ToArray();
         return Array.AsReadOnly(items);
     }
 
@@ -61,30 +61,27 @@ public class AccountRepository : IAccountRepository
     public async Task<int> GetNextAccountIdAsync()
     {
         await IdGenSemaphore.WaitAsync();
-
-        const string lastAccountIdPreferencesKey = "LastAccountId";
-
-        var lastId = Preferences.Get(lastAccountIdPreferencesKey, -1);
-        if (lastId == -1)
+        try
         {
-            try
+            const string lastAccountIdPreferencesKey = "LastAccountId";
+
+            var lastId = Preferences.Get(lastAccountIdPreferencesKey, -1);
+            if (lastId == -1)
             {
-                lastId = await _db.GetCollection<Account>().MaxAsync(x => x.Id);
+                var accounts = _db.GetCollection<Account>();
+                lastId = await accounts.CountAsync() == 0
+                    ? 0
+                    : await accounts.MaxAsync(x => x.Id);
             }
-            catch (LiteAsyncException e) when (e.InnerException is InvalidOperationException
-                                               {
-                                                   Message: "Sequence contains no elements"
-                                               })
-            {
-                lastId = 0;
-            }
+
+            var nextId = lastId + 1;
+            Preferences.Set(lastAccountIdPreferencesKey, nextId);
+
+            return nextId;
         }
-
-        var nextId = lastId + 1;
-        Preferences.Set(lastAccountIdPreferencesKey, nextId);
-
-        IdGenSemaphore.Release();
-
-        return nextId;
+        finally
+        {
+            IdGenSemaphore.Release();
+        }
     }
 }

@@ -8,7 +8,7 @@ public static class Config
     public static void RegisterExams(this IContainerRegistry container)
     {
         container.RegisterForNavigation<ExamsView>();
-        container.RegisterForNavigation<ExamDetailsView>();
+        container.RegisterForNavigation<ExamDetailsView, ExamDetailsViewModel>();
 
         container.RegisterScoped<IExamsRepository, ExamsRepository>();
         container.RegisterScoped<IExamsService, ExamsService>();

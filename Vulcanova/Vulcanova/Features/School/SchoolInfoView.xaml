@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rxui:ReactiveContentPage x:TypeArguments="local:SchoolInfoViewModel"
+                          xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                          xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                          xmlns:local="clr-namespace:Vulcanova.Features.School"
+                          xmlns:rxui="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
+                          xmlns:resx="clr-namespace:Vulcanova.Resources"
+                          xmlns:accountPicker="clr-namespace:Vulcanova.Features.Auth.AccountPicker"
+                          xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls"
+                          xmlns:ios="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;assembly=Microsoft.Maui.Controls"
+                          ios:Page.UseSafeArea="True"
+                          Title="{x:Static resx:Strings.SchoolTabTitle}"
+                          IconImageSource="{OnPlatform iOS=school-outline@3x.png, Android=ic_school_outline}"
+                          x:Class="Vulcanova.Features.School.SchoolInfoView">
+    <NavigationPage.TitleView>
+        <accountPicker:AccountAwarePageTitleView x:Name="TitleView" />
+    </NavigationPage.TitleView>
+    <ContentPage.Content>
+        <RefreshView x:Name="RefreshView">
+            <ScrollView>
+                <VerticalStackLayout Padding="16" Spacing="16">
+                    <Label x:Name="NameLabel" Style="{StaticResource TitleLabelStyle}" />
+                    <VerticalStackLayout x:Name="FieldsLayout" Spacing="16">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:SchoolInfoField">
+                                <controls:HtmlFieldView Name="{Binding Name}" Value="{Binding Value}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+    </ContentPage.Content>
+</rxui:ReactiveContentPage>

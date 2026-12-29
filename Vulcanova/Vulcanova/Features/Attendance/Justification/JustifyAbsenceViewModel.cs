@@ -2,34 +2,35 @@ using System.Collections.Generic;
 using System.Reactive;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Vulcanova.Core.Mvvm;
 using Vulcanova.Features.Shared;
+using System.Linq;
 
 namespace Vulcanova.Features.Attendance.Justification;
 
-public class JustifyAbsenceViewModel : ViewModelBase, IInitialize
+public partial class JustifyAbsenceViewModel : ViewModelBase, IInitialize
 {
     public ReactiveCommand<Unit, Unit> SubmitJustification { get; }
 
     [Reactive]
-    public string Message { get; set; } = string.Empty;
+    public partial string Message { get; set; } = string.Empty;
     
     [Reactive]
-    public IEnumerable<Lesson> Lessons { get; private set; }
+    public partial IEnumerable<Lesson> Lessons { get; private set; }
+
+    public bool ExcusesWholeDays { get; }
 
     public JustifyAbsenceViewModel(
         INavigationService navigationService,
         LessonsService lessonsService,
         AccountContext accountContext) : base(navigationService)
     {
+        ExcusesWholeDays = lessonsService.ExcusesWholeDays(accountContext.Account);
+
         SubmitJustification = ReactiveCommand.CreateFromTask( async () =>
         {
-            foreach (var lesson in Lessons)
-            {
-                await lessonsService.SubmitAbsenceJustification(accountContext.Account.Id, lesson!.LessonClassId,
-                    Message);
-            }
+            await lessonsService.SubmitAbsenceJustificationAsync(accountContext.Account.Id, Lessons.ToArray(), Message);
 
             await navigationService.GoBackAsync(("didJustify", true));
         });

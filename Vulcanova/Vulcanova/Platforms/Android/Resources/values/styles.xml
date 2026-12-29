@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Maui.SplashTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#3F0000</item>
+        <item name="colorPrimaryDark">#2A0000</item>
+        <item name="colorAccent">#3F0000</item>
+        <item name="android:windowBackground">@color/launcher_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:datePickerDialogTheme">@style/AppCompatDialogStyle</item>
+    </style>
+
+    <style name="AppCompatDialogStyle" parent="Theme.AppCompat.DayNight.Dialog">
+        <item name="colorAccent">#3F0000</item>
+    </style>
+</resources>

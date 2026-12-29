@@ -1,12 +1,10 @@
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using ReactiveUI;
-using Xamarin.Forms.Xaml;
 using Vulcanova.Core.Rx;
 
 namespace Vulcanova.Features.Timetable;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class TimetableView
 {
     public TimetableView()
@@ -16,6 +14,9 @@ public partial class TimetableView
         this.WhenActivated(disposable =>
         {
             this.OneWayBind(ViewModel, vm => vm.AccountViewModel, v => v.TitleView.ViewModel)
+                .DisposeWith(disposable);
+
+            this.OneWayBind(ViewModel, vm => vm.Export, v => v.TitleView.ActionCommand)
                 .DisposeWith(disposable);
 
             this.Bind(ViewModel, vm => vm.SelectedDay, v => v.Calendar.SelectedDate)

@@ -3,12 +3,11 @@ using System.Reactive.Linq;
 using System.Reactive.Disposables;
 using ReactiveUI;
 using Vulcanova.Core.Rx;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Attendance;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class AttendanceDetailedView
 {
     public AttendanceDetailedView()
@@ -20,7 +19,7 @@ public partial class AttendanceDetailedView
             this.Bind(ViewModel, vm => vm.SelectedDay, v => v.Calendar.SelectedDate)
                 .DisposeWith(disposable);
 
-            if (Device.RuntimePlatform == Device.iOS)
+            if (Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.iOS)
             {
                 this.OneWayBind(ViewModel, vm => vm.CurrentDayEntries, v => v.EntriesList.ItemsSource,
                         TimeSpan.FromMilliseconds(50))

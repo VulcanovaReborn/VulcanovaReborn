@@ -5,13 +5,14 @@ namespace Vulcanova.Features.Attendance.Report;
 
 public static class AttendanceReportExtensions
 {
-    public static float CalculateOverallAttendance(this IReadOnlyCollection<AttendanceReport> reports)
+    public static float? CalculateOverallAttendance(this IReadOnlyCollection<AttendanceReport> reports)
     {
         var allPresences = reports.Sum(x => x.Presence + x.Late);
         var allNonPresence = reports.Sum(x => x.Absence);
 
-        var percentage = (float)allPresences / (allPresences + allNonPresence) * 100;
-
-        return percentage;
+        return Percentage(allPresences, allNonPresence);
     }
+
+    public static float? Percentage(int presences, int absences) =>
+        presences + absences == 0 ? null : (float)presences / (presences + absences) * 100;
 }

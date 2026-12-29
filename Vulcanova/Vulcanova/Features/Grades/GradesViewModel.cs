@@ -1,8 +1,11 @@
+using System.Reactive.Disposables.Fluent;
+using System.Reactive.Disposables;
 using System.Collections.Generic;
+using System;
 using System.Reactive.Linq;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Vulcanova.Core.Mvvm;
 using Vulcanova.Core.Uonet;
 using Vulcanova.Features.Auth.AccountPicker;
@@ -12,17 +15,17 @@ using Vulcanova.Features.Shared;
 
 namespace Vulcanova.Features.Grades;
 
-public class GradesViewModel : ViewModelBase
+public partial class GradesViewModel : ViewModelBase
 {
-    [Reactive] public GradesSummaryViewModel GradesSummaryViewModel { get; private set; }
-    [Reactive] public FinalGradesViewModel FinalGradesViewModel { get; private set; }
-    [Reactive] public AccountAwarePageTitleViewModel AccountViewModel { get; private set; }
+    [Reactive] public partial GradesSummaryViewModel GradesSummaryViewModel { get; private set; }
+    [Reactive] public partial FinalGradesViewModel FinalGradesViewModel { get; private set; }
+    [Reactive] public partial AccountAwarePageTitleViewModel AccountViewModel { get; private set; }
 
         
-    [Reactive] public int SelectedViewModelIndex { get; set; }
+    [Reactive] public partial int SelectedViewModelIndex { get; set; }
 
-    [Reactive] public IEnumerable<Period> Periods { get; private set; }
-    [Reactive] public Period SelectedPeriod { get; private set; }
+    [Reactive] public partial IEnumerable<Period> Periods { get; private set; }
+    [Reactive] public partial Period SelectedPeriod { get; private set; }
 
     public GradesViewModel(
         GradesSummaryViewModel gradesSummaryViewModel,
@@ -32,23 +35,36 @@ public class GradesViewModel : ViewModelBase
         INavigationService navigationService) : base(navigationService)
     {
         GradesSummaryViewModel = gradesSummaryViewModel;
+        Disposables.Add(Disposable.Create(gradesSummaryViewModel.Destroy));
         FinalGradesViewModel = finalGradesViewModel;
-        AccountViewModel = accountViewModel;
+        Disposables.Add(Disposable.Create(finalGradesViewModel.Destroy));
+        AccountViewModel = accountViewModel.DisposeWith(Disposables);
         
         var accountSetObservable = accountContext.WhenAnyValue(ctx => ctx.Account)
             .WhereNotNull();
         
         accountSetObservable.Select(a => a.Periods)
-            .BindTo(this, vm => vm.Periods);
+            .BindTo(this, vm => vm.Periods)
+            .DisposeWith(Disposables);
         
         accountSetObservable.Select(a => a.Periods.CurrentOrLast())
-            .BindTo(this, vm => vm.SelectedPeriod);
+            .BindTo(this, vm => vm.SelectedPeriod)
+            .DisposeWith(Disposables);
 
         var periodSetObservable = this.WhenAnyValue(vm => vm.SelectedPeriod)
             .WhereNotNull()
             .Select(p => p.Id);
 
-        periodSetObservable.BindTo(GradesSummaryViewModel, vm => vm.PeriodId);
-        periodSetObservable.BindTo(FinalGradesViewModel, vm => vm.PeriodId);
+        periodSetObservable.Subscribe(ShowPeriod);
+    }
+
+    private void ShowPeriod(int periodId)
+    {
+        // Periods of different accounts can share an id, which alone would not reload the grades.
+        GradesSummaryViewModel.PeriodId = null;
+        FinalGradesViewModel.PeriodId = null;
+
+        GradesSummaryViewModel.PeriodId = periodId;
+        FinalGradesViewModel.PeriodId = periodId;
     }
 }

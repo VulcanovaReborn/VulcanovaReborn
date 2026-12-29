@@ -1,25 +1,25 @@
 using System;
 using System.Globalization;
-using Xamarin.Forms;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
+using Vulcanova.Core.Layout;
 
 namespace Vulcanova.Features.Grades;
 
-public class GradeColorConverter : IValueConverter
+public class GradeColorConverter : IMultiValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
-        var numericValue = (uint) value;
-
-        if (numericValue == 0)
+        if (values[0] is not uint numericValue || numericValue == 0)
         {
-            return parameter;
+            return ThemeUtility.GetDefaultTextColor();
         }
 
         var bytes = BitConverter.GetBytes(numericValue);
         return Color.FromRgb(bytes[2], bytes[1], bytes[0]);
     }
 
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
     {
         throw new NotImplementedException();
     }

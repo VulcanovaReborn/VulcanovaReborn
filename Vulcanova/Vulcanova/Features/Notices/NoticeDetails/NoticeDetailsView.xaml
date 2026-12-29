@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout:SheetPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                  xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+                  xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls"
+                  x:Class="Vulcanova.Features.Notices.NoticeDetails.NoticeDetailsView"
+                  x:Name="View"
+                  BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
+    <layout:SheetPage.Content>
+        <Grid RowDefinitions="Auto,*" Padding="0, 16" BindingContext="{x:Reference View}">
+            <Label Style="{StaticResource TitleLabelStyle}"
+                   Margin="{OnPlatform iOS='16,0,48,0', Default='16,0'}"
+                   MaxLines="4"
+                   LineBreakMode="TailTruncation"
+                   Text="{Binding Notice.Title}" />
+            <ScrollView Grid.Row="1">
+                <controls:HtmlLabel Margin="16" Html="{Binding Notice.Details}" />
+            </ScrollView>
+        </Grid>
+    </layout:SheetPage.Content>
+</layout:SheetPage>

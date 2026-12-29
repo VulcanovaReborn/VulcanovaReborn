@@ -1,10 +1,9 @@
-﻿using Prism.Navigation;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Prism.Navigation;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Notes.NoteDetails;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class NoteDetailsView : INavigationAware
 {
     public static readonly BindableProperty NoteProperty =

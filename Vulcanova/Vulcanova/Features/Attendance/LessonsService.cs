@@ -5,6 +5,7 @@ using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
 using Vulcanova.Core.Uonet;
+using Vulcanova.Extensions;
 using Vulcanova.Features.Attendance.Report;
 using Vulcanova.Features.Auth;
 using Vulcanova.Features.Auth.Accounts;
@@ -12,29 +13,34 @@ using Vulcanova.Features.Shared;
 using Vulcanova.Uonet.Api;
 using Vulcanova.Uonet.Api.Lessons;
 using Vulcanova.Uonet.Api.Presence;
-using Xamarin.Essentials;
+using Vulcanova.Core.Journal;
 
 namespace Vulcanova.Features.Attendance;
 
 public class LessonsService : UonetResourceProvider, ILessonsService
 {
+    private static readonly TimeSpan SchoolYearDataLifespan = TimeSpan.FromDays(1);
+
     private readonly ILessonsRepository _changesRepository;
     private readonly IAccountRepository _accountRepository;
     private readonly IApiClientFactory _apiClientFactory;
     private readonly IMapper _mapper;
     private readonly IAttendanceReportService _attendanceReportService;
+    private readonly JournalClientProvider _journal;
 
     public LessonsService(ILessonsRepository changesRepository,
         IAccountRepository accountRepository,
         IApiClientFactory apiClientFactory,
         IMapper mapper,
-        IAttendanceReportService attendanceReportService)
+        IAttendanceReportService attendanceReportService,
+        JournalClientProvider journal)
     {
         _changesRepository = changesRepository;
         _accountRepository = accountRepository;
         _apiClientFactory = apiClientFactory;
         _mapper = mapper;
         _attendanceReportService = attendanceReportService;
+        _journal = journal;
     }
 
     public IObservable<IEnumerable<Lesson>> GetLessonsByMonth(int accountId, DateTime monthAndYear, bool forceSync = false)
@@ -51,31 +57,35 @@ public class LessonsService : UonetResourceProvider, ILessonsService
 
             if (ShouldSync(resourceKey) || forceSync)
             {
-                DateTime from;
-                DateTime to;
+                var (from, to) = (monthAndYear.AlignToStartOfMonth(), monthAndYear.AlignToEndOfMonth());
+                var schoolYear = account.GetSchoolYearDuration();
+                var schoolYearResourceKey = $"Lessons_{account.Id}_SchoolYear_{schoolYear.Start:yyyy-MM-dd}";
 
-                var hasPerformedFullSyncKey = $"Lessons_{account.Id}_HasPerformedFullSync";
+                var syncsSchoolYear = from <= schoolYear.End && to >= schoolYear.Start
+                    && DateTime.UtcNow - GetLastSync(schoolYearResourceKey) > SchoolYearDataLifespan;
 
-                var hasPerformedFullSync = Preferences.Get(hasPerformedFullSyncKey, false);
-
-                if (!hasPerformedFullSync)
+                if (syncsSchoolYear && !items.Any())
                 {
-                    (from, to) = account.GetSchoolYearDuration();
+                    var monthEntries = await FetchEntriesForMonthAndYear(account, from, to);
+
+                    await _changesRepository.ReplaceLessonsForAccountAsync(monthEntries, account.Id, from, to);
+
+                    observer.OnNext(await _changesRepository.GetLessonsForAccountAsync(account.Id, monthAndYear));
                 }
-                else
+
+                if (syncsSchoolYear)
                 {
-                    from = new DateTime(monthAndYear.Year, monthAndYear.Month, 1);
-                    to = new DateTime(monthAndYear.Year, monthAndYear.Month,
-                        DateTime.DaysInMonth(from.Year, from.Month));
+                    from = from < schoolYear.Start ? from : schoolYear.Start;
+                    to = to > schoolYear.End ? to : schoolYear.End;
                 }
 
                 var onlineEntries = await FetchEntriesForMonthAndYear(account, from, to);
 
-                await _changesRepository.UpsertLessonsForAccountAsync(onlineEntries, account.Id, monthAndYear);
+                await _changesRepository.ReplaceLessonsForAccountAsync(onlineEntries, account.Id, from, to);
 
-                if (!hasPerformedFullSync)
+                if (syncsSchoolYear)
                 {
-                    Preferences.Set(hasPerformedFullSyncKey, true);
+                    SetJustSynced(schoolYearResourceKey);
                 }
 
                 SetJustSynced(resourceKey);
@@ -93,6 +103,11 @@ public class LessonsService : UonetResourceProvider, ILessonsService
 
     private async Task<Lesson[]> FetchEntriesForMonthAndYear(Account account, DateTime from, DateTime to)
     {
+        if (account.UsesJournalClient)
+        {
+            return await _journal.Client.GetLessonsAsync(account, from, to);
+        }
+
         var query = new GetLessonsByPupilQuery(account.Pupil.Id, from, to, DateTime.MinValue);
 
         var client = await _apiClientFactory.GetAuthenticatedAsync(account);
@@ -109,14 +124,32 @@ public class LessonsService : UonetResourceProvider, ILessonsService
         return lessons;
     }
 
-    public async Task SubmitAbsenceJustification(int accountId, int lessonClassId, string message)
+    public bool ExcusesWholeDays(Account account) =>
+        account.UsesJournalClient && _journal.Client.ExcusesWholeDays(account);
+
+    public async Task SubmitAbsenceJustificationAsync(int accountId, IReadOnlyCollection<Lesson> lessons, string message)
     {
         var account = await _accountRepository.GetByIdAsync(accountId);
-        var request = new JustifyLessonRequest(message, lessonClassId, account.Pupil.Id, account.Login.Id);
+        if (account.UsesJournalClient)
+        {
+            await _journal.Client.JustifyAbsenceAsync(account, lessons, message);
+        }
+        else
+        {
+            var client = await _apiClientFactory.GetAuthenticatedAsync(account);
 
-        var client = await _apiClientFactory.GetAuthenticatedAsync(account);
+            foreach (var lesson in lessons)
+            {
+                var request = new JustifyLessonRequest(message, lesson.LessonClassId, account.Pupil.Id, account.Login.Id);
 
-        await client.PostAsync(JustifyLessonRequest.ApiEndpoint, request);
+                await client.PostAsync(JustifyLessonRequest.ApiEndpoint, request);
+            }
+        }
+
+        foreach (var lesson in lessons)
+        {
+            ForgetLastSync(GetTimetableResourceKey(account, lesson.Date));
+        }
     }
 
     private static string GetTimetableResourceKey(Account account, DateTime monthAndYear)

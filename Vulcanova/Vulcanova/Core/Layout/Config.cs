@@ -1,5 +1,5 @@
 using Prism.Ioc;
-using Prism.Plugin.Popups;
+using Prism.Navigation;
 
 namespace Vulcanova.Core.Layout;
 
@@ -7,7 +7,7 @@ public static class Config
 {
     public static void RegisterLayout(this IContainerRegistry container)
     {
-        container.RegisterPopupNavigationService<SheetPageNavigationService>();
+        container.RegisterScoped<INavigationService, SheetPageNavigationService>();
 
         container.RegisterForNavigation<MainNavigationPage, ErrorHandlingNavigationPageViewModel>();
         container.RegisterForNavigation<HomeTabbedPage>();

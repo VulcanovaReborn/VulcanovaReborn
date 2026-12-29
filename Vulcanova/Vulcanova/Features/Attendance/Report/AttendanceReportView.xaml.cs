@@ -1,12 +1,10 @@
 using System;
 using System.Reactive.Disposables;
 using ReactiveUI;
-using Xamarin.Forms.Xaml;
 using Vulcanova.Core.Rx;
 
 namespace Vulcanova.Features.Attendance.Report;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class AttendanceReportView
 {
     public AttendanceReportView()

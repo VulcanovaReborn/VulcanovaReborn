@@ -1,5 +1,6 @@
 using Prism.Ioc;
 using Vulcanova.Features.Timetable.Changes;
+using Vulcanova.Features.Timetable.Export;
 
 namespace Vulcanova.Features.Timetable;
 
@@ -17,5 +18,6 @@ public static class Config
         container.RegisterScoped<ITimetableChangesService, TimetableChangesService>();
 
         container.RegisterScoped<ITimetableProvider, TimetableProvider>();
+        container.Register<TimetableExporter>();
     }
 }

@@ -15,5 +15,11 @@ public class AttendanceReport
     public int Late { get; set; }
 
     [BsonIgnore]
-    public float PresencePercentage => (float) (Presence + Late) / (Presence + Absence + Late) * 100;
+    public float? PresencePercentage => AttendanceReportExtensions.Percentage(Presence + Late, Absence);
+
+    [BsonIgnore]
+    public bool IsBelowHalf => Absence > Presence + Late;
+
+    [BsonIgnore]
+    public int LessonsFromHalf => Math.Abs(Presence + Late - Absence);
 }

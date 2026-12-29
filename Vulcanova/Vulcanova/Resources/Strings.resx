@@ -15,20 +15,14 @@
     <data name="ScanQrCodeButton" xml:space="preserve">
         <value>Scan QR code</value>
     </data>
-    <data name="SignInManuallyButton" xml:space="preserve">
-        <value>Enter data manually</value>
-    </data>
     <data name="VulcanovaSubheadingLabel" xml:space="preserve">
-        <value>Unofficial open–source Vulcan UONET+ mobile client</value>
+        <value>Fork of unofficial open–source app for e-journals</value>
     </data>
-    <data name="GitHubLinkLabel" xml:space="preserve">
-        <value>Vulcanova on GitHub</value>
+    <data name="ProjectWebsiteLabel" xml:space="preserve">
+        <value>Project website</value>
     </data>
     <data name="AddAccountLabel" xml:space="preserve">
         <value>Add account</value>
-    </data>
-    <data name="AddAccountSubheadingLabel" xml:space="preserve">
-        <value>Sign in to Vulcan UONET+ in a web browser, navigate to "Dostęp mobilny" tab and press "Wygeneruj kod dostępu"</value>
     </data>
     <data name="AddButton" xml:space="preserve">
         <value>Add</value>
@@ -49,7 +43,7 @@
         <value>Grades</value>
     </data>
     <data name="GradeWeightLabel" xml:space="preserve">
-        <value>weight: {0}</value>
+        <value>weight: {0:0.##}</value>
     </data>
     <data name="NoLuckyNumber" xml:space="preserve">
         <value>No lucky number for today</value>
@@ -148,7 +142,7 @@
         <value>Value of minus</value>
     </data>
     <data name="HomeworkTabTitle" xml:space="preserve">
-      <value>Homework</value>
+        <value>Homework</value>
     </data>
     <data name="SettingsCustomValueLabel" xml:space="preserve">
         <value>Custom value</value>
@@ -157,7 +151,7 @@
         <value>Custom</value>
     </data>
     <data name="NoHomeworkLabel" xml:space="preserve">
-      <value>No homework for the selected week</value>
+        <value>No homework for the selected week</value>
     </data>
     <data name="FinalGradesAverage" xml:space="preserve">
         <value>Final grades average</value>
@@ -168,11 +162,14 @@
     <data name="ErrorAlertTitle" xml:space="preserve">
         <value>Error</value>
     </data>
-    <data name="ReportErrorButton" xml:space="preserve">
-        <value>Report</value>
-    </data>
     <data name="IgnoreErrorButton" xml:space="preserve">
         <value>Ignore</value>
+    </data>
+    <data name="CopyErrorButton" xml:space="preserve">
+        <value>Copy</value>
+    </data>
+    <data name="CopiedErrorButton" xml:space="preserve">
+        <value>Copied</value>
     </data>
     <data name="SessionErrorPopupTitle" xml:space="preserve">
         <value>Session error</value>
@@ -321,14 +318,14 @@
     <data name="AttendanceReportTab" xml:space="preserve">
         <value>Report</value>
     </data>
-    <data name="MaintenanceBreakErrorPopupTitle" xml:space="preserve">
-        <value>Maintenance break</value>
-    </data>
-    <data name="MaintenanceBreakErrorPopupMessage" xml:space="preserve">
-        <value>Vulcan UONET+ is undergoing maintenance. Try again later.</value>
-    </data>
     <data name="DashboardTabTitle" xml:space="preserve">
         <value>Home</value>
+    </data>
+    <data name="UnreadMessagesLabel" xml:space="preserve">
+        <value>Unread messages</value>
+    </data>
+    <data name="LuckyNumberNotOffered" xml:space="preserve">
+        <value>The school does not offer the lucky number</value>
     </data>
     <data name="NoLuckyNumberShort" xml:space="preserve">
         <value>None</value>
@@ -382,7 +379,7 @@
         <value>About app</value>
     </data>
     <data name="AboutAuthors" xml:space="preserve">
-        <value>Piotr Romanowski &amp; Contributors</value>
+        <value>Podziemna Organizacja Wulkaniczna,&#10;Piotr Romanowski &amp; Contributors</value>
     </data>
     <data name="MessageReplyButton" xml:space="preserve">
         <value>Reply</value>
@@ -390,14 +387,8 @@
     <data name="GradeSettingsLongPressToShare" xml:space="preserve">
         <value>Long press grade to share</value>
     </data>
-    <data name="CommonDelete" xml:space="preserve">
-        <value>Delete</value>
-    </data>
-    <data name="ManualSignInSubheadingLabel" xml:space="preserve">
-        <value>Enter the values below</value>
-    </data>
     <data name="SettingsAboutContact" xml:space="preserve">
-        <value>Contact app developer</value>
+        <value>Discord server</value>
     </data>
     <data name="GradesAnnualAverageLabel" xml:space="preserve">
         <value>Annual average</value>
@@ -407,5 +398,477 @@
     </data>
     <data name="AnnualAverageRemarksDialogMessage" xml:space="preserve">
         <value>Annual average is calculated by the app as this value is not provided by the register. The values for +/- grade modifiers used for calculations can be configured in app settings.</value>
+    </data>
+    <data name="JournalErrorUnavailable" xml:space="preserve">
+        <value>This account type isn't supported in this build of the app.</value>
+    </data>
+    <data name="JournalErrorNetwork" xml:space="preserve">
+        <value>Couldn't connect to the register. Check your internet connection.</value>
+    </data>
+    <data name="JournalErrorServer" xml:space="preserve">
+        <value>The register returned an error. Try again later.</value>
+    </data>
+    <data name="JournalErrorInvalidCredentials" xml:space="preserve">
+        <value>Incorrect login or password.</value>
+    </data>
+    <data name="JournalErrorConsentRequired" xml:space="preserve">
+        <value>Sign in on eduvulcan.pl and accept the required terms, then try again.</value>
+    </data>
+    <data name="JournalErrorEmailNotConfirmed" xml:space="preserve">
+        <value>Confirm your e-mail address on eduvulcan.pl, then try again.</value>
+    </data>
+    <data name="JournalErrorNoStudents" xml:space="preserve">
+        <value>No students are assigned to this account.</value>
+    </data>
+    <data name="JournalErrorRecipientNotFound" xml:space="preserve">
+        <value>Couldn't find this recipient in the address book.</value>
+    </data>
+    <data name="JournalErrorJustificationRejected" xml:space="preserve">
+        <value>These absences can't be justified in the app.</value>
+    </data>
+    <data name="JournalErrorUnknown" xml:space="preserve">
+        <value>Something went wrong while talking to the register.</value>
+    </data>
+    <data name="PresencePresence" xml:space="preserve">
+        <value>Presence</value>
+    </data>
+    <data name="PresenceAbsence" xml:space="preserve">
+        <value>Absence</value>
+    </data>
+    <data name="PresenceAbsenceExcused" xml:space="preserve">
+        <value>Excused absence</value>
+    </data>
+    <data name="PresenceAbsenceForSchoolReasons" xml:space="preserve">
+        <value>Absence for school reasons</value>
+    </data>
+    <data name="PresenceExemption" xml:space="preserve">
+        <value>Exemption</value>
+    </data>
+    <data name="PresenceLateness" xml:space="preserve">
+        <value>Late</value>
+    </data>
+    <data name="PresenceLatenessExcused" xml:space="preserve">
+        <value>Excused lateness</value>
+    </data>
+    <data name="ExamTypeTest" xml:space="preserve">
+        <value>Test</value>
+    </data>
+    <data name="ExamTypeShortTest" xml:space="preserve">
+        <value>Quiz</value>
+    </data>
+    <data name="ExamTypeClasswork" xml:space="preserve">
+        <value>Classwork</value>
+    </data>
+    <data name="ExamTypeOther" xml:space="preserve">
+        <value>Other</value>
+    </data>
+    <data name="ProviderPickerSubheadingLabel" xml:space="preserve">
+        <value>Choose the register your school uses</value>
+    </data>
+    <data name="ProviderFieldLogin" xml:space="preserve">
+        <value>Login</value>
+    </data>
+    <data name="ProviderFieldEmailOrLogin" xml:space="preserve">
+        <value>E-mail or login</value>
+    </data>
+    <data name="ProviderFieldPassword" xml:space="preserve">
+        <value>Password</value>
+    </data>
+    <data name="ProviderFieldSymbol" xml:space="preserve">
+        <value>Region identifier (symbol)</value>
+    </data>
+    <data name="ProviderFieldSubdomain" xml:space="preserve">
+        <value>Subdomain</value>
+    </data>
+    <data name="ProviderFieldInstanceUrl" xml:space="preserve">
+        <value>USOS API address</value>
+    </data>
+    <data name="ProviderFieldConsumerKey" xml:space="preserve">
+        <value>Consumer Key</value>
+    </data>
+    <data name="ProviderFieldConsumerSecret" xml:space="preserve">
+        <value>Consumer Secret</value>
+    </data>
+    <data name="ProviderEduVulcanDescription" xml:space="preserve">
+        <value>New VULCAN accounts, eduvulcan.pl</value>
+    </data>
+    <data name="ProviderEduVulcanHint" xml:space="preserve">
+        <value>Use the same details as on eduvulcan.pl. The password is kept only on this device, in the Keychain.</value>
+    </data>
+    <data name="ProviderVulcanName" xml:space="preserve">
+        <value>VULCAN (regular account)</value>
+    </data>
+    <data name="ProviderVulcanDescription" xml:space="preserve">
+        <value>Older accounts, dziennik-uczen.vulcan.net.pl</value>
+    </data>
+    <data name="ProviderVulcanMunicipalName" xml:space="preserve">
+        <value>VULCAN (municipal account)</value>
+    </data>
+    <data name="ProviderVulcanMunicipalDescription" xml:space="preserve">
+        <value>City platforms such as Resman Rzeszów</value>
+    </data>
+    <data name="ProviderSymbolHint" xml:space="preserve">
+        <value>Use the same details as on the register's website. The symbol is the part of its address with the city or region name, for example “warszawa”. The password is kept only on this device, in the Keychain.</value>
+    </data>
+    <data name="ProviderLibrusDescription" xml:space="preserve">
+        <value>Synergia account, synergia.librus.pl</value>
+    </data>
+    <data name="ProviderPasswordHint" xml:space="preserve">
+        <value>Use the same details as on the register's website. The password is kept only on this device, in the Keychain.</value>
+    </data>
+    <data name="ProviderSubdomainHint" xml:space="preserve">
+        <value>Use the same details as on the register's website. The subdomain is the first part of its address. The password is kept only on this device, in the Keychain.</value>
+    </data>
+    <data name="ProviderUsosDescription" xml:space="preserve">
+        <value>University register</value>
+    </data>
+    <data name="ProviderUsosHint" xml:space="preserve">
+        <value>Enter your university's USOS API address and your own API key. You can get a key for free by adding /developers to that address. You will then sign in on the university's website.</value>
+    </data>
+    <data name="ProviderManticaDescription" xml:space="preserve">
+        <value>School register, mantica.net</value>
+    </data>
+    <data name="ProviderFryderykDescription" xml:space="preserve">
+        <value>Register for music schools</value>
+    </data>
+    <data name="JournalErrorInvalidAddress" xml:space="preserve">
+        <value>This register address, symbol or subdomain doesn't exist.</value>
+    </data>
+    <data name="JournalErrorInvalidPin" xml:space="preserve">
+        <value>Incorrect PIN.</value>
+    </data>
+    <data name="JournalErrorInvalidClock" xml:space="preserve">
+        <value>The time on this device is wrong. Correct it in Settings and try again.</value>
+    </data>
+    <data name="JournalErrorVerificationRequired" xml:space="preserve">
+        <value>The register requires you to verify this account. Sign in on its website first, then try again.</value>
+    </data>
+    <data name="JournalErrorUnsupportedAccount" xml:space="preserve">
+        <value>Only student and parent accounts are supported.</value>
+    </data>
+    <data name="JournalErrorAccessBlocked" xml:space="preserve">
+        <value>The register blocks connections from this network. Turn off your VPN or use a different network.</value>
+    </data>
+    <data name="JournalErrorInvalidToken" xml:space="preserve">
+        <value>The token is invalid, expired or already used. Generate a new one.</value>
+    </data>
+    <data name="SignInAccessCodeLabel" xml:space="preserve">
+        <value>Or use a QR code and PIN from the register's website</value>
+    </data>
+    <data name="FebeDescription" xml:space="preserve">
+        <value>Test server with sample data</value>
+    </data>
+    <data name="FebeAddressPlaceholder" xml:space="preserve">
+        <value>Server address, without https://</value>
+    </data>
+    <data name="LessonNumberValueLabel" xml:space="preserve">
+        <value>Lesson {0}</value>
+    </data>
+    <data name="JournalErrorInvalidApiKey" xml:space="preserve">
+        <value>Incorrect Consumer Key or Consumer Secret.</value>
+    </data>
+    <data name="JustificationWholeDayLabel" xml:space="preserve">
+        <value>This register always excuses the whole day, not single lessons.</value>
+    </data>
+    <data name="MessageReadReceiptTitle" xml:space="preserve">
+        <value>Load the message?</value>
+    </data>
+    <data name="MessageReadReceiptMessage" xml:space="preserve">
+        <value>In this register, loading the content marks the message as read.</value>
+    </data>
+    <data name="MessageReadReceiptAccept" xml:space="preserve">
+        <value>Load</value>
+    </data>
+    <data name="HtmlImageLabel" xml:space="preserve">
+        <value>Image</value>
+    </data>
+    <data name="AnnouncementsTabTitle" xml:space="preserve">
+        <value>Announcements</value>
+    </data>
+    <data name="NoAnnouncementsLabel" xml:space="preserve">
+        <value>No announcements</value>
+    </data>
+    <data name="AnnouncementCreatorLabel" xml:space="preserve">
+        <value>Author</value>
+    </data>
+    <data name="AnnouncementDateLabel" xml:space="preserve">
+        <value>Published on</value>
+    </data>
+    <data name="AnnouncementValidUntilLabel" xml:space="preserve">
+        <value>Valid until</value>
+    </data>
+    <data name="AnnouncementContentLabel" xml:space="preserve">
+        <value>Content</value>
+    </data>
+    <data name="MeetingsTabTitle" xml:space="preserve">
+        <value>Meetings</value>
+    </data>
+    <data name="NoMeetingsLabel" xml:space="preserve">
+        <value>No meetings</value>
+    </data>
+    <data name="MeetingDateLabel" xml:space="preserve">
+        <value>Date</value>
+    </data>
+    <data name="MeetingPlaceLabel" xml:space="preserve">
+        <value>Place</value>
+    </data>
+    <data name="MeetingAgendaLabel" xml:space="preserve">
+        <value>Agenda</value>
+    </data>
+    <data name="SchoolTabTitle" xml:space="preserve">
+        <value>School information</value>
+    </data>
+    <data name="SchoolAddressLabel" xml:space="preserve">
+        <value>Address</value>
+    </data>
+    <data name="SchoolHeadTeacherLabel" xml:space="preserve">
+        <value>Head teacher</value>
+    </data>
+    <data name="SchoolWebsiteLabel" xml:space="preserve">
+        <value>Website</value>
+    </data>
+    <data name="SchoolEmailLabel" xml:space="preserve">
+        <value>E-mail</value>
+    </data>
+    <data name="SchoolPhoneLabel" xml:space="preserve">
+        <value>Phone</value>
+    </data>
+    <data name="NotProvidedByRegisterLabel" xml:space="preserve">
+        <value>This register does not provide this information.</value>
+    </data>
+    <data name="SettingsAppearanceSection" xml:space="preserve">
+        <value>Appearance</value>
+    </data>
+    <data name="SettingsTheme" xml:space="preserve">
+        <value>Theme</value>
+    </data>
+    <data name="SettingsThemeSystem" xml:space="preserve">
+        <value>System</value>
+    </data>
+    <data name="SettingsThemeLight" xml:space="preserve">
+        <value>Light</value>
+    </data>
+    <data name="SettingsThemeDark" xml:space="preserve">
+        <value>Dark</value>
+    </data>
+    <data name="DashboardGreeting" xml:space="preserve">
+        <value>Welcome, {0}</value>
+    </data>
+    <data name="AccountPickerSignOut" xml:space="preserve">
+        <value>Sign out</value>
+    </data>
+    <data name="NoAttendanceDataLabel" xml:space="preserve">
+        <value>No attendance data</value>
+    </data>
+    <data name="PredictedGradesAverage" xml:space="preserve">
+        <value>Predicted grades average</value>
+    </data>
+    <data name="HttpTrafficSearchPlaceholder" xml:space="preserve">
+        <value>Search address, status or content</value>
+    </data>
+    <data name="HttpTrafficNoResultsLabel" xml:space="preserve">
+        <value>No requests found</value>
+    </data>
+    <data name="MessageMoveToTrashTitle" xml:space="preserve">
+        <value>Move the message to trash?</value>
+    </data>
+    <data name="MessageMoveToTrash" xml:space="preserve">
+        <value>Move to trash</value>
+    </data>
+    <data name="MoreTabTitle" xml:space="preserve">
+        <value>More</value>
+    </data>
+    <data name="SettingsProfilePhoto" xml:space="preserve">
+        <value>Profile photo</value>
+    </data>
+    <data name="ProfilePhotoChoose" xml:space="preserve">
+        <value>Choose a photo</value>
+    </data>
+    <data name="ProfilePhotoRemove" xml:space="preserve">
+        <value>Remove the photo</value>
+    </data>
+    <data name="ProfilePhotoUnreadable" xml:space="preserve">
+        <value>This photo could not be opened</value>
+    </data>
+    <data name="SettingsDonate" xml:space="preserve">
+        <value>Support the project</value>
+    </data>
+    <data name="DonationDescription" xml:space="preserve">
+        <value>If you like Vulcanova Reborn, you can support its development with a donation or by telling others about it.</value>
+    </data>
+    <data name="DonationOpenWallet" xml:space="preserve">
+        <value>Open in wallet</value>
+    </data>
+    <data name="DonationCopyAddress" xml:space="preserve">
+        <value>Copy address</value>
+    </data>
+    <data name="DonationAddressCopied" xml:space="preserve">
+        <value>Copied</value>
+    </data>
+    <data name="DonationAddressMissing" xml:space="preserve">
+        <value>The address will appear soon</value>
+    </data>
+    <data name="CommonShare" xml:space="preserve">
+        <value>Share</value>
+    </data>
+    <data name="ShareFormatTitle" xml:space="preserve">
+        <value>Image format</value>
+    </data>
+    <data name="ShareFormatSquare" xml:space="preserve">
+        <value>Square (1:1)</value>
+    </data>
+    <data name="ShareFormatStory" xml:space="preserve">
+        <value>Vertical (9:16)</value>
+    </data>
+    <data name="TimetableExport" xml:space="preserve">
+        <value>Export to PDF</value>
+    </data>
+    <data name="TimetableExportEmpty" xml:space="preserve">
+        <value>There are no lessons in this week</value>
+    </data>
+    <data name="CustomEntryTitle" xml:space="preserve">
+        <value>Add your own</value>
+    </data>
+    <data name="CustomEntryExam" xml:space="preserve">
+        <value>Exam</value>
+    </data>
+    <data name="CustomEntryQuiz" xml:space="preserve">
+        <value>Quiz</value>
+    </data>
+    <data name="CustomEntryHomework" xml:space="preserve">
+        <value>Homework</value>
+    </data>
+    <data name="CustomEntryAddedByUser" xml:space="preserve">
+        <value>Added by you</value>
+    </data>
+    <data name="CustomEntryDeleteTitle" xml:space="preserve">
+        <value>Delete this entry?</value>
+    </data>
+    <data name="CommonSave" xml:space="preserve">
+        <value>Save</value>
+    </data>
+    <data name="CommonDelete" xml:space="preserve">
+        <value>Delete</value>
+    </data>
+    <data name="NoticeDismiss" xml:space="preserve">
+        <value>Dismiss notice</value>
+    </data>
+    <data name="JustificationSentRefreshFailed" xml:space="preserve">
+        <value>The justification was sent, but the attendance could not be refreshed. Pull down to try again.</value>
+    </data>
+    <data name="SignOutConfirmationTitle" xml:space="preserve">
+        <value>Sign out of this account?</value>
+    </data>
+    <data name="SignOutConfirmationMessage" xml:space="preserve">
+        <value>{0}
+Your own entries and all data of this account will be removed from this device.</value>
+    </data>
+    <data name="NoPartialGradesLabel" xml:space="preserve">
+        <value>There are no grades in this semester yet</value>
+    </data>
+    <data name="HttpTrafficDetailsTitle" xml:space="preserve">
+        <value>Request details</value>
+    </data>
+    <data name="JournalErrorInvalidQrCode" xml:space="preserve">
+        <value>This is not a valid register QR code.</value>
+    </data>
+    <data name="GradeSimulationTitle" xml:space="preserve">
+        <value>Simulate grades</value>
+    </data>
+    <data name="GradeSimulationName" xml:space="preserve">
+        <value>Simulation</value>
+    </data>
+    <data name="GradeSimulationGradeLabel" xml:space="preserve">
+        <value>Grade, e.g. 4+</value>
+    </data>
+    <data name="GradeSimulationWeightLabel" xml:space="preserve">
+        <value>Weight</value>
+    </data>
+    <data name="GradeSimulationAdd" xml:space="preserve">
+        <value>Simulate</value>
+    </data>
+    <data name="AnalyticsTitle" xml:space="preserve">
+        <value>Analytics</value>
+    </data>
+    <data name="AnalyticsDescription" xml:space="preserve">
+        <value>Anonymous reports help us find and fix errors faster and decide what to improve next. Leaving them on is the easiest way to help the app grow.</value>
+    </data>
+    <data name="AnalyticsInstalls" xml:space="preserve">
+        <value>Number of users</value>
+    </data>
+    <data name="AnalyticsInstallsDescription" xml:space="preserve">
+        <value>Once a day and when your accounts change: a fixed random device identifier, app version, system version and the names of the registers you use.</value>
+    </data>
+    <data name="AnalyticsErrors" xml:space="preserve">
+        <value>Errors</value>
+    </data>
+    <data name="AnalyticsErrorsDescription" xml:space="preserve">
+        <value>The kind of error, its place in the code, app version, system version and, if users are counted, the device identifier.</value>
+    </data>
+    <data name="AnalyticsCrashes" xml:space="preserve">
+        <value>Crashes</value>
+    </data>
+    <data name="AnalyticsCrashesDescription" xml:space="preserve">
+        <value>The same information when the app closes unexpectedly. Sent the next time it opens.</value>
+    </data>
+    <data name="AnalyticsChangeLater" xml:space="preserve">
+        <value>You can change this at any time in the settings.</value>
+    </data>
+    <data name="SettingsPrivacySection" xml:space="preserve">
+        <value>Privacy</value>
+    </data>
+    <data name="GradeSimulationPointsLabel" xml:space="preserve">
+        <value>Points, e.g. 17/20</value>
+    </data>
+    <data name="DonationRecommendTitle" xml:space="preserve">
+        <value>Tell your friends</value>
+    </data>
+    <data name="DonationRecommendDescription" xml:space="preserve">
+        <value>It costs nothing and helps a lot. The more people use the app, the more it makes sense to keep improving it.</value>
+    </data>
+    <data name="DonationRecommendAction" xml:space="preserve">
+        <value>Share</value>
+    </data>
+    <data name="DonationRecommendMessage" xml:space="preserve">
+        <value>Try Vulcanova Reborn, an app for school e-registers.</value>
+    </data>
+    <data name="ProviderAddressesLabel" xml:space="preserve">
+        <value>Tap your university to fill in its address.</value>
+    </data>
+    <data name="HomeworkMarkAsDone" xml:space="preserve">
+        <value>Mark as done</value>
+    </data>
+    <data name="HomeworkMarkAsNotDone" xml:space="preserve">
+        <value>Mark as not done</value>
+    </data>
+    <data name="HomeworkToDoCount" xml:space="preserve">
+        <value>To-do: {0}</value>
+    </data>
+    <data name="HomeworkAllDone" xml:space="preserve">
+        <value>All done</value>
+    </data>
+    <data name="AttendanceReportCanMissLabel" xml:space="preserve">
+        <value>You can still miss (50% required)</value>
+    </data>
+    <data name="AttendanceReportMustAttendLabel" xml:space="preserve">
+        <value>Presences needed to reach 50%</value>
+    </data>
+    <data name="SettingsAttendanceSection" xml:space="preserve">
+        <value>Attendance</value>
+    </data>
+    <data name="SettingsShowAttendanceThreshold" xml:space="preserve">
+        <value>Show 50% attendance threshold</value>
+    </data>
+    <data name="MessagesSearchPlaceholder" xml:space="preserve">
+        <value>Search messages</value>
+    </data>
+    <data name="MessagesNoResultsLabel" xml:space="preserve">
+        <value>No matching messages</value>
+    </data>
+    <data name="AnalyticsInstallId" xml:space="preserve">
+        <value>Device identifier</value>
+    </data>
+    <data name="PupilLuckyNumberLabel" xml:space="preserve">
+        <value>Your lucky number</value>
     </data>
 </root>

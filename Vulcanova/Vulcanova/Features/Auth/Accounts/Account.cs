@@ -23,4 +23,29 @@ public class Account
     public string Context { get; set; }
     public string Partition { get; set; }
     public int? CaretakerId { get; set; }
+    public string JournalSessionId { get; set; }
+    public string JournalState { get; set; }
+
+    [BsonIgnore]
+    public string SchoolAndClass => string.IsNullOrEmpty(ClassDisplay) ? Unit?.Short : $"{Unit?.Short} – {ClassDisplay}";
+
+    [BsonIgnore]
+    public string RegisterIcon { get; set; }
+
+    [BsonIgnore]
+    public string RegisterName { get; set; }
+
+    [BsonIgnore]
+    public string ProfilePhoto { get; set; }
+
+    [BsonIgnore]
+    public bool UsesJournalClient => JournalSessionId != null;
+
+    public bool BelongsToSamePersonAs(Account other) =>
+        UsesJournalClient == other.UsesJournalClient
+        && Pupil.Id == other.Pupil.Id
+        && CaretakerId == other.CaretakerId
+        && Login?.Id == other.Login?.Id
+        && Login?.LoginRole == other.Login?.LoginRole
+        && Unit?.RestUrl == other.Unit?.RestUrl;
 }

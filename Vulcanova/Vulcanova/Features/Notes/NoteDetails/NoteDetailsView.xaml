@@ -1,23 +1,24 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
-<layout:SheetPage xmlns="http://xamarin.com/schemas/2014/forms"
+<layout:SheetPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                  xmlns:layout="clr-namespace:Vulcanova.Core.Layout;assembly=Vulcanova"
-                  xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls;assembly=Vulcanova"
-                  xmlns:converters="clr-namespace:Vulcanova.Core.Layout.Converters;assembly=Vulcanova"
-                  xmlns:resx="clr-namespace:Vulcanova.Resources;assembly=Vulcanova"
-                  xmlns:noteConverters="clr-namespace:Vulcanova.Features.Notes.Converters;assembly=Vulcanova"
+                  xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+                  xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls"
+                  xmlns:converters="clr-namespace:Vulcanova.Core.Layout.Converters"
+                  xmlns:resx="clr-namespace:Vulcanova.Resources"
+                  xmlns:noteConverters="clr-namespace:Vulcanova.Features.Notes.Converters"
                   x:Class="Vulcanova.Features.Notes.NoteDetails.NoteDetailsView"
                   x:Name="View"
                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
     <layout:SheetPage.Resources>
-        <noteConverters:BooleanToPositiveNegativeConverter x:Key="BooleanToPositiveNegativeConverter" />
-        <converters:NullToBooleanConverter x:Key="NullToBooleanConverter" />
-        <noteConverters:PositiveColorConverter x:Key="PositiveColorConverter" />
         <ResourceDictionary>
+            <noteConverters:BooleanToPositiveNegativeConverter x:Key="BooleanToPositiveNegativeConverter" />
+            <converters:NullToBooleanConverter x:Key="NullToBooleanConverter" />
+            <noteConverters:PositiveColorConverter x:Key="PositiveColorConverter" />
             <Style ApplyToDerivedTypes="true" TargetType="StackLayout">
                 <Setter Property="BackgroundColor"
                         Value="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}" />
+                <Setter Property="Spacing" Value="6" />
             </Style>
         </ResourceDictionary>
     </layout:SheetPage.Resources>
@@ -52,6 +53,10 @@
                                             Value="{Binding  Note.DateModified, StringFormat='{0:d}'}" />
                     <controls:HtmlFieldView Name="{x:Static resx:Strings.NoteCommentLabel}"
                                             Value="{Binding Note.Content}" />
+                    <Button Style="{StaticResource DefaultButtonStyle}"
+                            Text="{x:Static resx:Strings.CommonShare}"
+                            Command="{Binding Source={x:Reference View}, Path=BindingContext.ShareNote}"
+                            CommandParameter="{Binding Note}" />
                 </StackLayout>
             </ScrollView>
         </StackLayout>

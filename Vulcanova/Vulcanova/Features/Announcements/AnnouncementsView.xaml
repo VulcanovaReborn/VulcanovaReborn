@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rxui:ReactiveContentPage x:TypeArguments="local:AnnouncementsViewModel"
+                          xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                          xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                          xmlns:local="clr-namespace:Vulcanova.Features.Announcements"
+                          xmlns:rxui="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
+                          xmlns:xct="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+                          xmlns:resx="clr-namespace:Vulcanova.Resources"
+                          xmlns:accountPicker="clr-namespace:Vulcanova.Features.Auth.AccountPicker"
+                          xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+                          xmlns:ios="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;assembly=Microsoft.Maui.Controls"
+                          ios:Page.UseSafeArea="True"
+                          Title="{x:Static resx:Strings.AnnouncementsTabTitle}"
+                          IconImageSource="{OnPlatform iOS=megaphone-outline@3x.png, Android=ic_megaphone_outline}"
+                          x:Name="View"
+                          x:Class="Vulcanova.Features.Announcements.AnnouncementsView">
+    <NavigationPage.TitleView>
+        <accountPicker:AccountAwarePageTitleView x:Name="TitleView" />
+    </NavigationPage.TitleView>
+    <ContentPage.Content>
+        <RefreshView x:Name="RefreshView">
+            <CollectionView x:Name="EntriesList">
+                <CollectionView.EmptyView>
+                    <Grid x:Name="NoElementsView" Padding="32,16">
+                        <Label x:Name="NoElementsLabel"
+                               VerticalOptions="Center"
+                               HorizontalTextAlignment="Center" />
+                    </Grid>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="local:Announcement">
+                        <VerticalStackLayout x:Name="ItemRoot" Padding="0, 1" Spacing="0">
+                            <VerticalStackLayout.Behaviors>
+                                <xct:TouchBehavior
+                                    DefaultBackgroundColor="Transparent"
+                                    BindingContext="{Binding Source={x:Reference ItemRoot}, Path=BindingContext}"
+                                    PressedBackgroundColor="{StaticResource PressedOverlayColor}"
+                                    Command="{Binding Source={x:Reference View}, Path=ViewModel.ShowAnnouncementDetails}"
+                                    CommandParameter="{Binding .}" />
+                            </VerticalStackLayout.Behaviors>
+                            <Grid Padding="16, 8" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Spacing="2" BackgroundColor="Transparent">
+                                    <Label Text="{Binding Name}" FontAttributes="Bold" MaxLines="2" LineBreakMode="TailTruncation" />
+                                    <Label FontSize="Small"
+                                           Text="{Binding Preview}"
+                                           MaxLines="2"
+                                           LineBreakMode="TailTruncation"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                                    <Label FontSize="Small"
+                                           Text="{Binding Date, StringFormat='{0:d}'}"
+                                           IsVisible="{Binding Date, Converter={xct:IsNotNullConverter}}"
+                                           MaxLines="1"
+                                           LineBreakMode="TailTruncation"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                                </VerticalStackLayout>
+                                <layout:TintedCachedImage
+                                    Grid.Column="1"
+                                    VerticalOptions="Center"
+                                    HeightRequest="22"
+                                    WidthRequest="22"
+                                    Source="resource://Vulcanova.Resources.Icons.chevron-right.svg"
+                                    TintColor="{AppThemeBinding Light={StaticResource LightTertiaryTextColor}, Dark={StaticResource DarkTertiaryTextColor}}" />
+                            </Grid>
+                            <BoxView Style="{StaticResource SeparatorStyle}" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </ContentPage.Content>
+</rxui:ReactiveContentPage>

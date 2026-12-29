@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:iOsSpecific="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;assembly=Microsoft.Maui.Controls"
+             xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+             xmlns:donation="clr-namespace:Vulcanova.Features.Settings.Donation"
+             xmlns:resx="clr-namespace:Vulcanova.Resources"
+             iOsSpecific:Page.UseSafeArea="True"
+             Title="{x:Static resx:Strings.SettingsDonate}"
+             x:Class="Vulcanova.Features.Settings.Donation.DonationPage">
+    <ContentPage.Content>
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="16">
+                <Label Text="{x:Static resx:Strings.DonationDescription}" />
+                <donation:DonationWalletView Currency="Bitcoin (BTC)"
+                                             UriScheme="bitcoin"
+                                             Logo="resource://Vulcanova.Resources.Icons.bitcoin.svg"
+                                             Address="{x:Static donation:DonationAddresses.Bitcoin}" />
+                <donation:DonationWalletView Currency="Litecoin (LTC)"
+                                             UriScheme="litecoin"
+                                             Logo="resource://Vulcanova.Resources.Icons.litecoin.svg"
+                                             Address="{x:Static donation:DonationAddresses.Litecoin}" />
+                <Border StrokeThickness="0"
+                        StrokeShape="RoundRectangle 16"
+                        Padding="16"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource LightControlColor}, Dark={StaticResource DarkControlColor}}">
+                    <VerticalStackLayout Spacing="12" BackgroundColor="Transparent">
+                        <HorizontalStackLayout Spacing="12">
+                            <layout:TintedCachedImage
+                                WidthRequest="32"
+                                HeightRequest="32"
+                                Source="resource://Vulcanova.Resources.Icons.people-outline.svg"
+                                TintColor="{AppThemeBinding Light={StaticResource LightPrimaryColor}, Dark={StaticResource DarkPrimaryColor}}" />
+                            <Label Text="{x:Static resx:Strings.DonationRecommendTitle}"
+                                   FontAttributes="Bold"
+                                   FontSize="18"
+                                   VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Label Text="{x:Static resx:Strings.DonationRecommendDescription}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                        <Button Style="{StaticResource DefaultButtonStyle}"
+                                Text="{x:Static resx:Strings.DonationRecommendAction}"
+                                Clicked="OnRecommendClicked" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+    </ContentPage.Content>
+</ContentPage>

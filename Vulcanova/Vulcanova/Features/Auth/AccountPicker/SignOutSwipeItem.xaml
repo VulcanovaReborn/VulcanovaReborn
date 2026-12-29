@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SwipeItemView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+               xmlns:resx="clr-namespace:Vulcanova.Resources"
+               x:Class="Vulcanova.Features.Auth.AccountPicker.SignOutSwipeItem"
+               BackgroundColor="{AppThemeBinding Light={StaticResource LightErrorColor}, Dark={StaticResource DarkErrorColor}}">
+    <VerticalStackLayout VerticalOptions="Center"
+                         Spacing="0"
+                         BackgroundColor="{AppThemeBinding Light={StaticResource LightErrorColor}, Dark={StaticResource DarkErrorColor}}">
+        <layout:TintedCachedImage
+            BackgroundColor="{AppThemeBinding Light={StaticResource LightErrorColor}, Dark={StaticResource DarkErrorColor}}"
+            HeightRequest="24"
+            WidthRequest="24"
+            Margin="30, 0"
+            Source="resource://Vulcanova.Resources.Icons.log-out-outline.svg"
+            TintColor="{StaticResource DarkPrimaryTextColor}" />
+        <Label HorizontalTextAlignment="Center"
+               FontSize="Small"
+               TextColor="{StaticResource DarkPrimaryTextColor}"
+               Text="{x:Static resx:Strings.AccountPickerSignOut}" />
+    </VerticalStackLayout>
+</SwipeItemView>

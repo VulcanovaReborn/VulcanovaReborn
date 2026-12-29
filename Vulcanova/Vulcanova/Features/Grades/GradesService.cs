@@ -8,6 +8,7 @@ using Vulcanova.Core.Uonet;
 using Vulcanova.Features.Auth.Accounts;
 using Vulcanova.Uonet.Api;
 using Vulcanova.Uonet.Api.Grades;
+using Vulcanova.Core.Journal;
 
 namespace Vulcanova.Features.Grades;
 
@@ -16,15 +17,18 @@ public class GradesService : UonetResourceProvider, IGradesService
     private readonly IApiClientFactory _apiClientFactory;
     private readonly IGradesRepository _gradesRepository;
     private readonly IMapper _mapper;
+    private readonly JournalClientProvider _journal;
 
     public GradesService(
         IApiClientFactory apiClientFactory,
         IMapper mapper,
-        IGradesRepository gradesRepository)
+        IGradesRepository gradesRepository,
+        JournalClientProvider journal)
     {
         _apiClientFactory = apiClientFactory;
         _mapper = mapper;
         _gradesRepository = gradesRepository;
+        _journal = journal;
     }
 
     public IObservable<IEnumerable<Grade>> GetPeriodGrades(Account account, int periodId, bool forceSync = false)
@@ -41,12 +45,24 @@ public class GradesService : UonetResourceProvider, IGradesService
 
             if (ShouldSync(normalGradesResourceKey) || ShouldSync(behaviourGradesResourceKey) || forceSync)
             {
-                var onlineGrades = await FetchPeriodGradesAsync(account, periodId);
+                await SyncOnceAsync(normalGradesResourceKey, async () =>
+                {
+                    if (account.UsesJournalClient)
+                    {
+                        var journalGrades = await _journal.Client.GetGradesAsync(account, periodId);
 
-                await _gradesRepository.UpdatePupilGradesAsync(onlineGrades);
+                        await _gradesRepository.ReplacePeriodGradesAsync(account.Id, periodId, journalGrades);
+                    }
+                    else
+                    {
+                        var onlineGrades = await FetchPeriodGradesAsync(account, periodId);
 
-                SetJustSynced(normalGradesResourceKey);
-                SetJustSynced(behaviourGradesResourceKey);
+                        await _gradesRepository.UpdatePupilGradesAsync(onlineGrades);
+                    }
+
+                    SetJustSynced(normalGradesResourceKey);
+                    SetJustSynced(behaviourGradesResourceKey);
+                });
 
                 items = await _gradesRepository.GetGradesForPupilAsync(account.Id, account.Pupil.Id,
                     periodId);

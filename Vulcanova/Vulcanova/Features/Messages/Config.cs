@@ -22,5 +22,6 @@ public static class Config
         container.RegisterScoped<IAddressBookProvider, AddressBookProvider>();
 
         container.RegisterScoped<IMessageSender, MessageSender>();
+        container.RegisterSingleton<MessageDrafts>();
     }
 }

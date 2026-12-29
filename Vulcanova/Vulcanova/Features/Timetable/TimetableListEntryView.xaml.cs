@@ -1,9 +1,8 @@
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Timetable;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class TimetableListEntryView
 {
     public static readonly BindableProperty EntryProperty =

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Threading.Tasks;
 using AutoMapper;
 using Prism.Ioc;
 
@@ -8,9 +9,9 @@ public static class Config
 {
     public static void RegisterAutoMapper(this IContainerRegistry containerRegistry)
     {
-        var conf = new MapperConfiguration(cfg => cfg.AddMaps(Assembly.GetExecutingAssembly()));
-        var mapper = new Mapper(conf);
+        var assembly = Assembly.GetExecutingAssembly();
+        var mapper = Task.Run(() => new Mapper(new MapperConfiguration(cfg => cfg.AddMaps(assembly))));
 
-        containerRegistry.RegisterInstance<IMapper>(mapper);
+        containerRegistry.RegisterSingleton<IMapper>(() => mapper.GetAwaiter().GetResult());
     }
 }

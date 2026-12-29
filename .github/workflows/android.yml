@@ -1,39 +1,46 @@
 name: Build for Android
 
 on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
 
 jobs:
   build:
-    runs-on: macos-12
+    runs-on: macos-26
+    timeout-minutes: 60
     steps:
-    - name: Checkout repository and submodules
-      uses: actions/checkout@v3
-      with:
-        submodules: recursive
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
 
-    - name: Set default Xamarin SDK versions
-      run: |
-        $VM_ASSETS/select-xamarin-sdk-v2.sh --mono=6.12 --android=12.2
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.405
 
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v3
-      with:
-        dotnet-version: 6.0.x
+      - name: Install MAUI
+        run: dotnet workload install maui-mobile --version 10.0.405.2
 
-    - name: Restore dependencies with dotnet restore
-      run: dotnet restore
+      - name: Build APK
+        run: >
+          dotnet publish Vulcanova/Vulcanova/Vulcanova.csproj
+          -f net10.0-android -c Release
+          -p:ApplicationTitle=Debug
+          -p:AndroidPackageFormat=apk
+          -p:JavaSdkDirectory="$JAVA_HOME_21_arm64"
+          -p:AndroidSdkDirectory="$ANDROID_HOME"
 
-    - name: Restore dependencies with nuget restore
-      run: nuget restore
-
-    - name: Build
-      run: /Library/Frameworks/Mono.framework/Versions/Current/Commands/mono '/Applications/Visual Studio.app/Contents/MonoBundle/MSBuild/Current/bin/MSBuild.dll' Vulcanova/Vulcanova.Android/Vulcanova.Android.csproj /t:PackageForAndroid /t:SignAndroidPackage /p:Configuration=Release
-      
-    - name: Upload artifact
-      uses: actions/upload-artifact@v3
-      with:
-        path: Vulcanova/Vulcanova.Android/bin/Release/io.github.vulcanova-Signed.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Vulcanova-Reborn-Android
+          path: Vulcanova/Vulcanova/bin/Release/net10.0-android/publish/io.github.vulcanova.reborn-Signed.apk
+          if-no-files-found: error

@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
+using System.Reactive.Disposables;
+using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Vulcanova.Core.Data;
 using Vulcanova.Core.Mvvm;
+using Vulcanova.Core.Rx;
 using Vulcanova.Features.Messages.Compose;
 using Vulcanova.Features.Settings;
 using Vulcanova.Features.Shared;
@@ -15,7 +18,7 @@ using Vulcanova.Uonet.Api.MessageBox;
 
 namespace Vulcanova.Features.Messages;
 
-public class MessagesViewModel : ViewModelBase
+public partial class MessagesViewModel : ViewModelBase
 {
     public ReactiveCommand<bool, IEnumerable<MessageBox>> LoadBoxes { get; }
     
@@ -25,17 +28,29 @@ public class MessagesViewModel : ViewModelBase
 
     public ReactiveCommand<AccountEntityId<Guid>, Unit> ShowMessage { get; }
 
-    [ObservableAsProperty]
-    public IEnumerable<MessageBox> MessageBoxes { get; }
+    private readonly ObservableAsPropertyHelper<IEnumerable<MessageBox>> _messageBoxes;
+    public IEnumerable<MessageBox> MessageBoxes => _messageBoxes?.Value;
     
     [Reactive]
-    public MessageBox CurrentBox { get; private set; }
+    public partial MessageBox CurrentBox { get; private set; }
     
-    [ObservableAsProperty]
-    public IEnumerable<Message> Messages { get; private set; }
+    private readonly ObservableAsPropertyHelper<IEnumerable<Message>> _messages;
+    public IEnumerable<Message> Messages => _messages?.Value;
+
+    private readonly ObservableAsPropertyHelper<IEnumerable<Message>> _displayedMessages;
+    public IEnumerable<Message> DisplayedMessages => _displayedMessages?.Value;
+
+    private readonly ObservableAsPropertyHelper<bool> _hasNoResults;
+    public bool HasNoResults => _hasNoResults?.Value ?? false;
 
     [Reactive]
-    public MessageBoxFolder SelectedFolder { get; set; } = MessageBoxFolder.Received;
+    public partial string SearchText { get; set; }
+
+    private readonly ObservableAsPropertyHelper<bool> _canComposeMessages;
+    public bool CanComposeMessages => _canComposeMessages?.Value ?? false;
+
+    [Reactive]
+    public partial MessageBoxFolder SelectedFolder { get; set; } = MessageBoxFolder.Received;
 
     public MessagesViewModel(
         INavigationService navigationService,
@@ -44,22 +59,66 @@ public class MessagesViewModel : ViewModelBase
         AccountContext accountContext,
         AppSettings appSettings) : base(navigationService)
     {
-        LoadBoxes = ReactiveCommand.CreateFromObservable((bool forceSync) => 
-            messageBoxesService.GetMessageBoxesByAccountId(accountContext.Account, forceSync));
+        var accountChanged = accountContext.WhenAnyValue(ctx => ctx.Account)
+            .Select(account => account?.Id)
+            .DistinctUntilChanged()
+            .Skip(1)
+            .Select(_ => Unit.Default);
 
-        LoadBoxes.ToPropertyEx(this, vm => vm.MessageBoxes);
+        LoadBoxes = ReactiveCommand.CreateFromObservable((bool forceSync) => 
+            messageBoxesService.GetMessageBoxesByAccountId(accountContext.Account, forceSync)
+                .TakeUntil(accountChanged));
+
+        _messageBoxes = LoadBoxes.ToProperty(this, vm => vm.MessageBoxes);
+
+        var folderChanged = this.WhenAnyValue(vm => vm.CurrentBox, vm => vm.SelectedFolder)
+            .Skip(1)
+            .Select(_ => Unit.Default);
 
         LoadMessages = ReactiveCommand.CreateFromObservable((bool forceSync) =>
             CurrentBox == null
                 ? Observable.Return<IEnumerable<Message>>(Array.Empty<Message>())
                 : messagesService.GetMessagesByBox(accountContext.Account, CurrentBox.GlobalKey, SelectedFolder,
-                forceSync));
+                    forceSync)
+                    .SubscribeOn(RxSchedulers.TaskpoolScheduler)
+                    .TakeUntil(folderChanged.Merge(accountChanged)));
 
-        LoadMessages.ToPropertyEx(this, vm => vm.Messages);
+        _messages = LoadMessages.ToProperty(this, vm => vm.Messages);
+
+        var searchedWords = this.WhenAnyValue(vm => vm.SearchText)
+            .Skip(1)
+            .Throttle(TimeSpan.FromMilliseconds(200), RxSchedulers.MainThreadScheduler)
+            .Select(text => SearchableMessage.GetWords(text ?? string.Empty))
+            .StartWith(Array.Empty<string>())
+            .Publish()
+            .RefCount(2);
+
+        _displayedMessages = this.WhenAnyValue(vm => vm.Messages)
+            .Select(messages => (Messages: messages, Searchable: messages?.Select(x => new SearchableMessage(x)).ToArray()))
+            .CombineLatest(searchedWords, (list, words) => list.Messages == null || words.Length == 0
+                ? Observable.Return(list.Messages)
+                : Observable.Start<IEnumerable<Message>>(
+                        () => list.Searchable.Where(x => x.ContainsAll(words)).Select(x => x.Message).ToArray(),
+                        RxSchedulers.TaskpoolScheduler)
+                    .ObserveOn(RxSchedulers.MainThreadScheduler))
+            .Switch()
+            .ToProperty(this, vm => vm.DisplayedMessages);
+
+        _hasNoResults = searchedWords
+            .CombineLatest(this.WhenAnyValue(vm => vm.Messages, vm => vm.DisplayedMessages),
+                (words, lists) => words.Length > 0 && lists.Item1?.Any() == true && lists.Item2?.Any() == false)
+            .ToProperty(this, vm => vm.HasNoResults);
+
+        accountChanged
+            .Subscribe(_ => SearchText = string.Empty)
+            .DisposeWith(Disposables);
 
         ShowMessage = ReactiveCommand.CreateFromTask(async (AccountEntityId<Guid> messageId) =>
         {
-            var message = Messages.Single(x => x.Id == messageId);
+            if (DisplayedMessages?.FirstOrDefault(x => x.Id == messageId) is not { } message)
+            {
+                return;
+            }
 
             await navigationService.NavigateAsync(nameof(MessageView), (nameof(MessageViewModel.Message), message));
 
@@ -69,21 +128,20 @@ public class MessagesViewModel : ViewModelBase
             }
         });
 
+        _canComposeMessages = this.WhenAnyValue(vm => vm.CurrentBox)
+            .Select(box => box != null && messagesService.CanSendMessages(accountContext.Account))
+            .ToProperty(this, vm => vm.CanComposeMessages, scheduler: RxSchedulers.MainThreadScheduler);
+
         ShowMessageComposer = ReactiveCommand.CreateFromTask(async _ =>
-            await navigationService.NavigateAsync(nameof(ComposeMessageView), useModalNavigation: true, parameters: new NavigationParameters
+            await navigationService.NavigateAsync(nameof(ComposeMessageView), new NavigationParameters
             {
-                {nameof(ComposeMessageViewModel.MessageBoxId), CurrentBox.GlobalKey}
+                { nameof(ComposeMessageViewModel.MessageBoxId), CurrentBox.GlobalKey },
+                { KnownNavigationParameters.UseModalNavigation, true }
             }));
 
         this.WhenAnyValue(vm => vm.MessageBoxes)
             .WhereNotNull()
-            .Subscribe(boxes =>
-            {
-                var messageBoxes = boxes as MessageBox[] ?? boxes.ToArray();
-
-                CurrentBox = messageBoxes.SingleOrDefault(x => x.IsSelected)
-                             ?? messageBoxes.FirstOrDefault();
-            });
+            .Subscribe(boxes => CurrentBox = boxes.SelectedOrFirst());
 
         var whenAnyFolder = this.WhenAnyValue(vm => vm.SelectedFolder);
 
@@ -92,12 +150,31 @@ public class MessagesViewModel : ViewModelBase
             .Select(_ => false) // don't force refresh
             // workaround empty CollectionView
             .Delay(TimeSpan.FromMilliseconds(100))
-            .InvokeCommand(LoadMessages);
+            .InvokeCommandWhenReady(LoadMessages)
+            .DisposeWith(Disposables);
+
+        MessageBus.Current.Listen<MessageReadEvent>()
+            .Subscribe(e =>
+            {
+                if (Messages?.FirstOrDefault(x => x.MessageBoxId == e.MessageBoxId && x.Id.VulcanId == e.MessageId) is { } message)
+                {
+                    message.DateRead = e.DateRead;
+                }
+            })
+            .DisposeWith(Disposables);
+
+        MessageBus.Current.Listen<MessagesSyncedEvent>()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .Where(e => e.MessageBoxId == CurrentBox?.GlobalKey && e.Folder == SelectedFolder)
+            .Select(_ => false)
+            .InvokeCommandWhenReady(LoadMessages)
+            .DisposeWith(Disposables);
 
         accountContext
             .WhenAnyValue(ctx => ctx.Account)
             .WhereNotNull()
             .Select(_ => false) // don't force refresh
-            .InvokeCommand(LoadBoxes);
+            .InvokeCommandWhenReady(LoadBoxes)
+            .DisposeWith(Disposables);
     }
 }

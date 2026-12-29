@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using LiteDB.Async;
 using Vulcanova.Features.Auth;
+using Vulcanova.Core.Data;
 
 namespace Vulcanova.Features.Timetable.Changes;
 
@@ -19,18 +20,15 @@ public class TimetableChangesRepository : ITimetableChangesRepository, IHasAccou
         DateTime monthAndYear)
     {
         return await _db.GetCollection<TimetableChangeEntry>()
-            .FindAsync(g =>
+            .Query().Where(g =>
                 g.PupilId == pupilId && g.Id.AccountId == accountId && g.LessonDate.Year == monthAndYear.Year &&
-                (g.LessonDate.Month == monthAndYear.Month || (g.ChangeDate != null && g.ChangeDate.Value.Month == monthAndYear.Month)));
+                (g.LessonDate.Month == monthAndYear.Month || (g.ChangeDate != null && g.ChangeDate.Value.Month == monthAndYear.Month))).ToListAsync();
     }
 
-    public async Task UpsertEntriesAsync(IEnumerable<TimetableChangeEntry> entries, DateTime monthAndYear)
+    public async Task UpsertEntriesAsync(int accountId, IEnumerable<TimetableChangeEntry> entries, DateTime monthAndYear)
     {
-        await _db.GetCollection<TimetableChangeEntry>()
-            .DeleteManyAsync(g => g.LessonDate.Year == monthAndYear.Year &&
-                                  g.LessonDate.Month == monthAndYear.Month);
-
-        await _db.GetCollection<TimetableChangeEntry>().UpsertAsync(entries);
+        await _db.ReplaceAsync(g => g.Id.AccountId == accountId && g.LessonDate.Year == monthAndYear.Year &&
+                                    g.LessonDate.Month == monthAndYear.Month, entries);
     }
 
     async Task IHasAccountRemovalCleanup.DoPostRemovalCleanUpAsync(int accountId)

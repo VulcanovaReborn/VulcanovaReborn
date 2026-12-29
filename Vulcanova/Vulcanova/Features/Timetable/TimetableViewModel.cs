@@ -1,53 +1,66 @@
+using System.Reactive.Disposables.Fluent;
+using System.Reactive.Disposables;
 using System;
 using System.Collections.Generic;
 using System.Reactive;
 using System.Reactive.Linq;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Vulcanova.Core.Mvvm;
 using Vulcanova.Core.Rx;
 using Vulcanova.Features.Auth.AccountPicker;
 using Vulcanova.Features.Shared;
+using Vulcanova.Features.Timetable.Export;
 
 namespace Vulcanova.Features.Timetable;
 
-public class TimetableViewModel : ViewModelBase
+public partial class TimetableViewModel : ViewModelBase
 {
     public ReactiveCommand<bool, IReadOnlyDictionary<DateTime, IReadOnlyCollection<TimetableListEntry>>>
         GetTimetableEntries { get; }
 
-    [ObservableAsProperty]
-    public IReadOnlyDictionary<DateTime, IReadOnlyCollection<TimetableListEntry>> Entries { get; }
+    private readonly ObservableAsPropertyHelper<IReadOnlyDictionary<DateTime, IReadOnlyCollection<TimetableListEntry>>> _entries;
+    public IReadOnlyDictionary<DateTime, IReadOnlyCollection<TimetableListEntry>> Entries => _entries?.Value;
 
-    [Reactive] public IEnumerable<TimetableListEntry> CurrentDayEntries { get; private set; }
-    [Reactive] public DateTime SelectedDay { get; set; } = DateTime.Today;
+    [Reactive] public partial IEnumerable<TimetableListEntry> CurrentDayEntries { get; private set; }
+    [Reactive] public partial DateTime SelectedDay { get; set; } = DateTime.Today;
 
     public ReactiveCommand<TimetableListEntry, Unit> ShowEntryDetails { get; }
+    public ReactiveCommand<Unit, Unit> Export { get; }
 
-    [Reactive] public AccountAwarePageTitleViewModel AccountViewModel { get; private set; }
+    [Reactive] public partial AccountAwarePageTitleViewModel AccountViewModel { get; private set; }
 
     public TimetableViewModel(
         INavigationService navigationService,
         AccountContext accountContext,
         AccountAwarePageTitleViewModel accountViewModel,
-        ITimetableProvider timetableProvider) : base(navigationService)
+        ITimetableProvider timetableProvider,
+        CurrentDay currentDay,
+        TimetableExporter timetableExporter) : base(navigationService)
     {
-        AccountViewModel = accountViewModel;
+        AccountViewModel = accountViewModel.DisposeWith(Disposables);
 
         GetTimetableEntries = ReactiveCommand.CreateFromObservable((bool forceSync) =>
             timetableProvider.GetEntries(accountContext.Account.Id, SelectedDay, forceSync)
-                .SubscribeOn(RxApp.TaskpoolScheduler));
+                .SubscribeOn(RxSchedulers.TaskpoolScheduler)
+                .TakeUntilOtherMonth(SelectedDay, this.WhenAnyValue(vm => vm.SelectedDay))
+                .TakeUntilOtherAccount(accountContext));
 
-        GetTimetableEntries.ToPropertyEx(this, vm => vm.Entries);
+        _entries = GetTimetableEntries.ToProperty(this, vm => vm.Entries);
+
+        var lastDate = SelectedDay;
 
         this.WhenAnyValue(vm => vm.SelectedDay)
+            .Skip(1)
             .Subscribe((d) =>
             {
-                if (Entries == null || !Entries.TryGetValue(SelectedDay.Date, out _))
+                if (Entries == null || lastDate.Month != d.Month || !Entries.TryGetValue(d.Date, out _))
                 {
                     GetTimetableEntries.Execute(false).SubscribeAndIgnoreErrors();
                 }
+
+                lastDate = d;
             });
 
         this.WhenAnyValue(vm => vm.Entries)
@@ -73,9 +86,16 @@ public class TimetableViewModel : ViewModelBase
             return Unit.Default;
         });
 
+        Export = ReactiveCommand.CreateFromTask(() => timetableExporter.ExportAsync(accountContext.Account, SelectedDay));
+
         accountContext.WhenAnyValue(ctx => ctx.Account)
             .WhereNotNull()
             .Select(_ => false)
-            .InvokeCommand(GetTimetableEntries);
+            .InvokeCommandWhenReady(GetTimetableEntries)
+            .DisposeWith(Disposables);
+
+        currentDay.WhenPassed(() => SelectedDay)
+            .Subscribe(day => SelectedDay = day)
+            .DisposeWith(Disposables);
     }
 }

@@ -1,51 +1,58 @@
+using System.Reactive.Disposables.Fluent;
+using System.Reactive.Disposables;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive;
 using System.Reactive.Linq;
-using System.Text.RegularExpressions;
 using DynamicData;
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
+using Vulcanova.Core.Layout.Controls;
 using Vulcanova.Core.Mvvm;
 using Vulcanova.Features.Shared;
 
 namespace Vulcanova.Features.Messages.Compose;
 
-public class ComposeMessageViewModel : ViewModelBase, IInitialize
+public partial class ComposeMessageViewModel : ViewModelBase, IInitialize
 {
-    [ObservableAsProperty] public IEnumerable<AddressBookEntry> AddressBookEntries { get; }
+    private readonly ObservableAsPropertyHelper<IEnumerable<AddressBookEntry>> _addressBookEntries;
+    public IEnumerable<AddressBookEntry> AddressBookEntries => _addressBookEntries?.Value;
 
     public ReadOnlyObservableCollection<AddressBookEntry> FilteredAddressBookEntries => _filteredAddressBookEntries;
     private readonly ReadOnlyObservableCollection<AddressBookEntry> _filteredAddressBookEntries;
 
     private ReactiveCommand<Unit, IEnumerable<AddressBookEntry>> GetAddressBookEntries { get; }
 
-    [Reactive] public bool IsPickingRecipient { get; set; }
-    [Reactive] public string RecipientFilter { get; set; } = string.Empty;
+    [Reactive] public partial bool IsPickingRecipient { get; set; }
+    [Reactive] public partial string RecipientFilter { get; set; } = string.Empty;
 
-    [Reactive] public Guid? MessageBoxId { get; private set; }
+    [Reactive] public partial Guid? MessageBoxId { get; private set; }
 
     public ReactiveCommand<AddressBookEntry, Unit> SelectRecipient { get; }
 
-    [Reactive] public AddressBookEntry Recipient { get; set; }
+    [Reactive] public partial AddressBookEntry Recipient { get; set; }
 
-    [Reactive] public string Subject { get; set; } = string.Empty;
+    [Reactive] public partial string Subject { get; set; } = string.Empty;
 
-    [Reactive] public string Content { get; set; } = string.Empty;
+    [Reactive] public partial string Content { get; set; } = string.Empty;
 
     public ReactiveCommand<Unit, Unit> Send { get; }
 
-    private Guid? _threadKey;
+    private readonly MessageDrafts _drafts;
+    private Message _inReplyTo;
 
     public ComposeMessageViewModel(
         IAddressBookProvider addressBookProvider,
         IMessageSender messageSender,
+        MessageDrafts drafts,
         AccountContext accountContext,
         INavigationService navigationService) : base(navigationService)
     {
+        _drafts = drafts;
+
         var currentEntriesSource = new SourceList<AddressBookEntry>();
 
         var observableFilter = this.WhenAnyValue(vm => vm.RecipientFilter)
@@ -55,14 +62,14 @@ public class ComposeMessageViewModel : ViewModelBase, IInitialize
         currentEntriesSource
             .Connect()
             .Filter(observableFilter)
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
             .Bind(out _filteredAddressBookEntries)
             .Subscribe();
 
         GetAddressBookEntries = ReactiveCommand.CreateFromObservable((Unit _) =>
             addressBookProvider.GetAddressBookEntriesForBox(accountContext.Account.Id, MessageBoxId!.Value));
 
-        GetAddressBookEntries.ToPropertyEx(this, vm => vm.AddressBookEntries);
+        _addressBookEntries = GetAddressBookEntries.ToProperty(this, vm => vm.AddressBookEntries);
 
         this.WhenAnyValue(vm => vm.AddressBookEntries)
             .WhereNotNull()
@@ -110,7 +117,10 @@ public class ComposeMessageViewModel : ViewModelBase, IInitialize
                 =>
             {
                 await messageSender.SendMessageAsync(accountContext.Account.Id, Recipient, Subject, Content, 
-                    _threadKey);
+                    _inReplyTo);
+
+                Disposables.Clear();
+                drafts.Remove(MessageBoxId!.Value, _inReplyTo?.Id.VulcanId);
 
                 await navigationService.GoBackAsync();
             },
@@ -123,12 +133,9 @@ public class ComposeMessageViewModel : ViewModelBase, IInitialize
 
         if (parameters.TryGetValue<Message>("InReplyTo", out var message))
         {
-            var cleanContent = message.Content.Replace("<br>", "\n");
+            var originalContent = HtmlText.ToMultilineText(message.Content ?? string.Empty);
 
-            cleanContent = Regex.Replace(cleanContent, @"<p>(.*?)<\/p>", 
-                m => m.Groups[1].Value + Environment.NewLine, RegexOptions.Singleline);
-
-            Content = $"\n\nOd: {message.Sender.Name}\nData: {message.DateSent:G}\n\n{cleanContent}";
+            Content = $"\n\nOd: {message.Sender.Name}\nData: {message.DateSent:G}\n\n{originalContent}";
             Subject = $"RE: {message.Subject}";
 
             // TODO: Perhaps try to look-up the entry in the DB?
@@ -141,7 +148,18 @@ public class ComposeMessageViewModel : ViewModelBase, IInitialize
 
             RecipientFilter = message.Sender.Name;
 
-            _threadKey = message.ThreadKey;
+            _inReplyTo = message;
         }
+
+        if (_drafts.Find(MessageBoxId.Value, _inReplyTo?.Id.VulcanId) is { } draft)
+        {
+            (Recipient, RecipientFilter, Subject, Content) = draft;
+        }
+
+        this.WhenAnyValue(vm => vm.Recipient, vm => vm.RecipientFilter, vm => vm.Subject, vm => vm.Content,
+                (recipient, filter, subject, content) => new MessageDraft(recipient, filter, subject, content))
+            .Skip(1)
+            .Subscribe(changed => _drafts.Save(MessageBoxId.Value, _inReplyTo?.Id.VulcanId, changed))
+            .DisposeWith(Disposables);
     }
 }

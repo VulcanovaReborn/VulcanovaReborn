@@ -1,4 +1,5 @@
-using Xamarin.Forms;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Grades.Summary;
 
@@ -9,6 +10,6 @@ public sealed class GradesSummaryTemplateSelector : DataTemplateSelector
 
     protected override DataTemplate OnSelectTemplate(object item, BindableObject container)
     {
-        return item is decimal ? Average : Entry;
+        return item is GradeAverage ? Average : Entry;
     }
 }

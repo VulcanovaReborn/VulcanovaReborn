@@ -7,4 +7,5 @@ public interface IFinalGradesRepository
 {
     Task<IEnumerable<FinalGradesEntry>> GetFinalGradesForPupilAsync(int accountId, int pupilId, int periodId);
     Task UpdatePupilFinalGradesAsync(IEnumerable<FinalGradesEntry> newGrades);
+    Task ReplacePeriodGradesAsync(int accountId, int periodId, IEnumerable<FinalGradesEntry> grades);
 }

@@ -1,23 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <xamForms:ReactiveContentView x:TypeArguments="accountPicker:AccountAwarePageTitleViewModel"
-                              xmlns="http://xamarin.com/schemas/2014/forms"
+                              xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-                              xmlns:xamForms="clr-namespace:ReactiveUI.XamForms;assembly=ReactiveUI.XamForms"
-                              xmlns:views="http://xamarin.com/schemas/2020/toolkit"
-                              xmlns:accountPicker="clr-namespace:Vulcanova.Features.Auth.AccountPicker;assembly=Vulcanova"
+                              xmlns:xamForms="clr-namespace:ReactiveUI.Maui;assembly=ReactiveUI.Maui"
+                              xmlns:views="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+                              xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+                              xmlns:accountPicker="clr-namespace:Vulcanova.Features.Auth.AccountPicker"
+                              x:Name="Root"
                               x:Class="Vulcanova.Features.Auth.AccountPicker.AccountAwarePageTitleView">
     <ContentView.Content>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <Grid ColumnDefinitions="*,Auto,*">
             <Label FontAttributes="Bold" VerticalOptions="Center" Grid.Column="1" x:Name="TitleLabel" />
-            <views:AvatarView IsVisible="False" Grid.Column="2" HorizontalOptions="End" VerticalOptions="Center"
-                              Size="35" x:Name="AvatarView" 
-                              Color="{AppThemeBinding Dark={StaticResource DarkTranslucentPrimaryColor}, Light={StaticResource LightTranslucentPrimaryColor}}" 
+            <Label IsVisible="False"
+                   Grid.ColumnSpan="3"
+                   Margin="0,0,47,0"
+                   FontAttributes="Bold"
+                   FontSize="20"
+                   HorizontalOptions="Start"
+                   VerticalOptions="Center"
+                   LineBreakMode="TailTruncation"
+                   MaxLines="1"
+                   x:Name="GreetingLabel" />
+            <Grid IsVisible="False"
+                  Grid.Column="2"
+                  HorizontalOptions="End"
+                  VerticalOptions="Center"
+                  Margin="0,0,39,0"
+                  WidthRequest="44"
+                  HeightRequest="44"
+                  BackgroundColor="Transparent"
+                  SemanticProperties.Description="{Binding ActionDescription, Source={x:Reference Root}}"
+                  x:Name="ActionButton">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ActionCommand, Source={x:Reference Root}}" />
+                </Grid.GestureRecognizers>
+                <layout:TintedCachedImage
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center"
+                    WidthRequest="24"
+                    HeightRequest="24"
+                    Source="{Binding ActionIcon, Source={x:Reference Root}}"
+                    TintColor="{AppThemeBinding Light={StaticResource LightPrimaryColor}, Dark={StaticResource DarkPrimaryColor}}" />
+            </Grid>
+            <views:AvatarView IsVisible="False"
+                              Grid.Column="2"
+                              HorizontalOptions="End"
+                              VerticalOptions="Center"
+                              WidthRequest="35"
+                              HeightRequest="35"
+                              CornerRadius="17.5"
+                              x:Name="AvatarView"
+                              BackgroundColor="{AppThemeBinding Dark={StaticResource DarkTranslucentPrimaryColor}, Light={StaticResource LightTranslucentPrimaryColor}}"
                               TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}">
                 <views:AvatarView.GestureRecognizers>
                     <TapGestureRecognizer x:Name="AvatarTapRecognizer" />

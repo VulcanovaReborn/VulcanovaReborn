@@ -21,7 +21,11 @@ public class Lesson
     public PresenceType PresenceType { get; set; }
     public JustificationStatus? JustificationStatus { get; set; }
     public int LessonClassId { get; set; }
+    public string JournalData { get; set; }
     
+    [BsonIgnore]
+    public bool HasTime => End > Start;
+
     [BsonIgnore]
     public bool CanBeJustified => PresenceType != null 
                                   && (PresenceType.Late || PresenceType.Absence)

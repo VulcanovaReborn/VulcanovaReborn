@@ -1,18 +1,18 @@
 using Prism.Navigation;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Vulcanova.Features.Attendance.Report;
 using Vulcanova.Features.Auth.AccountPicker;
 
 namespace Vulcanova.Features.Attendance;
 
-public class AttendanceViewModel : ReactiveObject, INavigationAware
+public partial class AttendanceViewModel : ReactiveObject, INavigationAware, IDestructible
 {
     public AttendanceDetailedViewModel AttendanceDetailedViewModel { get; }
     public AttendanceReportViewModel AttendanceReportViewModel { get; }
     public AccountAwarePageTitleViewModel AccountViewModel { get; private set; }
     
-    [Reactive] public int SelectedViewModelIndex { get; set; }
+    [Reactive] public partial int SelectedViewModelIndex { get; set; }
 
     public AttendanceViewModel(
         AttendanceDetailedViewModel attendanceDetailedViewModel,
@@ -22,6 +22,13 @@ public class AttendanceViewModel : ReactiveObject, INavigationAware
         AttendanceDetailedViewModel = attendanceDetailedViewModel;
         AttendanceReportViewModel = attendanceReportViewModel;
         AccountViewModel = accountViewModel;
+    }
+
+    public void Destroy()
+    {
+        AttendanceDetailedViewModel.Destroy();
+        AttendanceReportViewModel.Dispose();
+        AccountViewModel.Dispose();
     }
 
     public void OnNavigatedFrom(INavigationParameters parameters)

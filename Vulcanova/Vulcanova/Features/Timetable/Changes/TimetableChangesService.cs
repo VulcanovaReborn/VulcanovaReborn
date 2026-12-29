@@ -9,6 +9,7 @@ using Vulcanova.Core.Uonet;
 using Vulcanova.Features.Auth;
 using Vulcanova.Features.Auth.Accounts;
 using Vulcanova.Uonet.Api.Schedule;
+using Vulcanova.Core.Journal;
 
 namespace Vulcanova.Features.Timetable.Changes;
 
@@ -18,15 +19,21 @@ public class TimetableChangesService : UonetResourceProvider, ITimetableChangesS
     private readonly IAccountRepository _accountRepository;
     private readonly IApiClientFactory _apiClientFactory;
     private readonly IMapper _mapper;
+    private readonly JournalClientProvider _journal;
+    private readonly ITimetableEntryRepository _timetableEntryRepository;
 
     public TimetableChangesService(ITimetableChangesRepository changesRepository,
         IAccountRepository accountRepository,
-        IApiClientFactory apiClientFactory, IMapper mapper)
+        IApiClientFactory apiClientFactory, IMapper mapper,
+        JournalClientProvider journal,
+        ITimetableEntryRepository timetableEntryRepository)
     {
         _changesRepository = changesRepository;
         _accountRepository = accountRepository;
         _apiClientFactory = apiClientFactory;
         _mapper = mapper;
+        _journal = journal;
+        _timetableEntryRepository = timetableEntryRepository;
     }
 
     public IObservable<IEnumerable<TimetableChangeEntry>> GetChangesEntriesByMonth(int accountId,
@@ -46,18 +53,21 @@ public class TimetableChangesService : UonetResourceProvider, ITimetableChangesS
 
             if (ShouldSync(resourceKey) || forceSync)
             {
-                var onlineEntries = await FetchEntriesForMonthAndYear(account, monthAndYear);
+                await SyncOnceAsync(resourceKey, async () =>
+                {
+                    var onlineEntries = await FetchEntriesForMonthAndYear(account, monthAndYear);
 
-                await _changesRepository.UpsertEntriesAsync(onlineEntries, monthAndYear);
+                    await _changesRepository.UpsertEntriesAsync(account.Id, onlineEntries, monthAndYear);
 
-                SetJustSynced(resourceKey);
+                    SetJustSynced(resourceKey);
+
+                    MessageBus.Current.SendMessage(new TimetableChangesUpdatedEvent(accountId));
+                });
 
                 items = await _changesRepository.GetEntriesForPupilAsync(account.Id, account.Pupil.Id,
                     monthAndYear);
 
                 observer.OnNext(items);
-                
-                MessageBus.Current.SendMessage(new TimetableChangesUpdatedEvent(accountId));
             }
 
             observer.OnCompleted();
@@ -68,6 +78,16 @@ public class TimetableChangesService : UonetResourceProvider, ITimetableChangesS
     {
         var from = new DateTime(monthAndYear.Year, monthAndYear.Month, 1);
         var to = new DateTime(monthAndYear.Year, monthAndYear.Month, DateTime.DaysInMonth(from.Year, from.Month), 23, 59, 59);
+
+        if (account.UsesJournalClient)
+        {
+            var timetable = await _journal.Client.GetTimetableAsync(account, from, to);
+
+            await _timetableEntryRepository.UpdatePupilEntriesAsync(account.Id, account.Pupil.Id, timetable.Entries,
+                from, to);
+
+            return timetable.Changes;
+        }
 
         var query = new GetScheduleChangesEntriesByPupilQuery(account.Pupil.Id, from, to, DateTime.MinValue);
 
@@ -92,4 +112,4 @@ public class TimetableChangesService : UonetResourceProvider, ITimetableChangesS
     protected override TimeSpan OfflineDataLifespan => TimeSpan.FromHours(1);
 }
 
-public sealed record TimetableChangesUpdatedEvent(int AccountId) : UonetDataUpdatedEvent;
+public sealed record TimetableChangesUpdatedEvent(int AccountId) : UonetDataUpdatedEvent(AccountId);

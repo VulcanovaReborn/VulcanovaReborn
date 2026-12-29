@@ -8,12 +8,63 @@
 import WidgetKit
 import SwiftUI
 
-@available(iOSApplicationExtension 17.0, *)
+@available(iOSApplicationExtension 16.0, *)
 struct LessonsNowWidgetView : View {
+    
+    @Environment(\.widgetFamily) var family
     
     let entry: LessonsNowState
     
     var body: some View {
+        content
+            .widgetURL(URL(string: "widget-deeplink://timetable"))
+            .widgetBackground()
+    }
+    
+    @ViewBuilder
+    private var content: some View {
+        switch family {
+        case .accessoryInline: inlineView
+        case .accessoryCircular: circularView
+        default: rectangularView
+        }
+    }
+    
+    private var nextLesson: LessonsNowState.Lesson? {
+        entry.futureLesson ?? entry.currentLesson
+    }
+    
+    @ViewBuilder
+    private var inlineView: some View {
+        if let lesson = nextLesson {
+            Label([lesson.start, lesson.name, lesson.classRoom].compactMap { $0 }.joined(separator: " "),
+                  systemImage: "graduationcap.fill")
+        } else if entry.timetableState == .lessonsOver {
+            Label("That's it for today", systemImage: "graduationcap.fill")
+        } else if entry.timetableState == .noLessonsThatDay {
+            Label("Nothing today", systemImage: "graduationcap.fill")
+        } else {
+            Label("No data", systemImage: "graduationcap.fill")
+        }
+    }
+    
+    private var circularView: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+                Image(systemName: "graduationcap.fill").font(.caption2)
+                Text(verbatim: nextLesson?.start ?? "–").font(.system(.body, design: .rounded)).bold()
+                if let classRoom = nextLesson?.classRoom {
+                    Text(classRoom).font(.caption2)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(6)
+        }
+    }
+    
+    private var rectangularView: some View {
         ZStack {
             VStack(alignment: .leading) {
                 HStack(spacing: 4) {
@@ -41,7 +92,6 @@ struct LessonsNowWidgetView : View {
             }.padding(4)
             
         }
-        .containerBackground(for: .widget) { }
     }
     
     struct LessonView : View {
@@ -171,7 +221,7 @@ struct LessonsNowState: TimelineEntry {
     }
 }
 
-@available(iOSApplicationExtension 17.0, *)
+@available(iOSApplicationExtension 16.0, *)
 struct LessonsNowWidget: Widget {
     let kind: String = "LessonsNowWidget"
     
@@ -185,12 +235,14 @@ struct LessonsNowWidget: Widget {
         .configurationDisplayName("Lessons now")
         .description("Current and upcoming lesson at a glance")
         .supportedFamilies([
-            .accessoryRectangular
+            .accessoryRectangular,
+            .accessoryCircular,
+            .accessoryInline
         ])
     }
 }
 
-@available(iOSApplicationExtension 17.0, *)
+@available(iOSApplicationExtension 16.0, *)
 struct LessonsNowWidget_Previews: PreviewProvider {
     static var previews: some View {
         LessonsNowWidgetView(entry: lessonStateSample)

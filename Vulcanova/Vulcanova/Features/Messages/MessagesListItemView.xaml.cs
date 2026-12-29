@@ -1,11 +1,11 @@
+using System.Reactive.Disposables;
 using System;
 using ReactiveUI;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Messages;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class MessagesListItemView
 {
     public static readonly BindableProperty MessageProperty =
@@ -18,18 +18,26 @@ public partial class MessagesListItemView
         set => SetValue(MessageProperty, value);
     }
 
+    private readonly SerialDisposable _readEvents = new();
+
     public MessagesListItemView()
     {
         InitializeComponent();
 
-        MessageBus.Current.Listen<MessageReadEvent>()
-            .Subscribe(@event =>
-            {
-                if (@event.MessageBoxId != Message.MessageBoxId || @event.MessageId != Message.Id.VulcanId) return;
+        Loaded += (_, _) =>
+        {
+            UpdateMessageReadIndicator();
+            _readEvents.Disposable = MessageBus.Current.Listen<MessageReadEvent>().Subscribe(OnMessageRead);
+        };
+        Unloaded += (_, _) => _readEvents.Disposable = null;
+    }
 
-                Message.DateRead = @event.DateRead;
-                UpdateMessageReadIndicator();
-            });
+    private void OnMessageRead(MessageReadEvent @event)
+    {
+        if (Message == null || @event.MessageBoxId != Message.MessageBoxId || @event.MessageId != Message.Id.VulcanId) return;
+
+        Message.DateRead = @event.DateRead;
+        UpdateMessageReadIndicator();
     }
 
     private static void MessageChanged(BindableObject bindable, object oldValue, object newValue)
@@ -42,7 +50,7 @@ public partial class MessagesListItemView
 
     private void UpdateMessageReadIndicator()
     {
-        MessageSubjectLabel.FontAttributes = Message.DateRead != null
+        MessageSubjectLabel.FontAttributes = Message?.DateRead != null
             ? FontAttributes.None
             : FontAttributes.Bold;
     }

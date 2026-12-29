@@ -8,4 +8,5 @@ public class AddressBookEntry
     public string Name { get; set; }
     public string Group { get; set; }
     public Guid MessageBoxId { get; set; }
+    public string JournalData { get; set; }
 }

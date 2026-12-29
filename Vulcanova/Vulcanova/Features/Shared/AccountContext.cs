@@ -1,10 +1,10 @@
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Vulcanova.Features.Auth.Accounts;
 
 namespace Vulcanova.Features.Shared;
 
-public class AccountContext : ReactiveObject
+public partial class AccountContext : ReactiveObject
 {
-    [Reactive] public Account Account { get; set; }
+    [Reactive] public partial Account Account { get; set; }
 }

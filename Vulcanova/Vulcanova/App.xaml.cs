@@ -1,106 +1,73 @@
-﻿using System.Linq;
-using System.Net.Http;
-using GoogleVisionBarCodeScanner;
-using Microsoft.AppCenter;
-using Microsoft.AppCenter.Analytics;
-using Microsoft.AppCenter.Crashes;
-using Prism;
+﻿using System;
+using System.Linq;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Maui;
+using Microsoft.Maui.Controls;
 using Prism.Common;
 using Prism.Ioc;
 using Prism.Navigation;
-using Prism.Navigation.TabbedPages;
 using ReactiveUI;
-using Vulcanova.Core.Data;
 using Vulcanova.Core.Layout;
-using Vulcanova.Core.Mapping;
 using Vulcanova.Core.NativeWidgets;
-using Vulcanova.Core.Rx;
-using Vulcanova.Core.Uonet;
+using Vulcanova.Features.Analytics;
 using Vulcanova.Features.Attendance;
-using Vulcanova.Features.Auth;
-using Vulcanova.Features.Exams;
-using Vulcanova.Features.GoodBye;
-using Vulcanova.Features.Grades;
-using Vulcanova.Features.Homework;
-using Vulcanova.Features.LuckyNumber;
-using Vulcanova.Features.Messages;
-using Vulcanova.Features.Notes;
+using Vulcanova.Features.Notices;
 using Vulcanova.Features.Settings;
-using Vulcanova.Features.Settings.HttpTrafficLogger;
 using Vulcanova.Features.Shared;
 using Vulcanova.Features.Timetable;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
-using AppSettings = Vulcanova.Helpers.AppSettings;
-
-[assembly: XamlCompilation(XamlCompilationOptions.Compile)]
 
 namespace Vulcanova;
 
-public partial class App
+public partial class App : Application
 {
-    public App(IPlatformInitializer initializer) : base(initializer)
-    {
-    }
+    private Page _previousPage;
+    private Type _requestedTab;
 
-    protected override async void OnInitialized()
+    public App()
     {
         InitializeComponent();
+    }
 
-        RxApp.DefaultExceptionHandler = new ReactiveExceptionHandler();
-
-        Uonet.Config.HttpClient = new HttpClient(LoggingHttpMessageHandler.Instance);
-
-        Sharpnado.Tabs.Initializer.Initialize(false, false); 
-        Sharpnado.Shades.Initializer.Initialize(false);
-
-        Methods.SetSupportBarcodeFormat(BarcodeFormats.QRCode);
-
-        var sheetPopper = Container.Resolve<ISheetPopper>();
-
+    internal void InitializePrismServices(IContainerProvider container)
+    {
+        var sheetPopper = container.Resolve<ISheetPopper>();
         if (sheetPopper != null)
         {
             sheetPopper.SheetWillDisappear += SheetPopperOnSheetWillDisappear;
             sheetPopper.SheetDisappeared += SheetPopperOnSheetDisappeared;
         }
-
-        var accRepo = Container.Resolve<IAccountRepository>();
-
-        // breaks app startup when executed asynchronously
-        var accounts = accRepo.GetAccountsAsync().Result;
-        var activeAccount = accounts.FirstOrDefault(x => x.IsActive);
-        
-        if (activeAccount == null)
-        {
-            await NavigationService.NavigateAsync("OnboardingNavigationPage/IntroView");
-        }
-        else if (accounts.Any(a => a.Context != "TBD")) // Allow only Febe accounts (context == "TBD")
-        {
-            await NavigationService.NavigateAsync($"/{nameof(GoodByeView)}");
-            return;
-        }
-        else
-        {
-            var ctx = Container.Resolve<AccountContext>();
-            ctx.Account = activeAccount;
-
-            await NavigationService.NavigateAsync(
-                "MainNavigationPage/HomeTabbedPage?selectedTab=GradesSummaryView");
-        }
-
-        var widgetUpdateDispatcher = Container.Resolve<NativeWidgetUpdateDispatcher>();
-        widgetUpdateDispatcher.Setup();
     }
-    
-    #region Sheet navigation handlers
 
-    private Page _previousPage;
+    internal void FollowThemeSetting(AppSettings settings) =>
+        settings.WhenAnyValue(x => x.Theme).Subscribe(theme =>
+        {
+            // While a theme is forced, MAUI does not notice changes of the system theme.
+            ((IApplication)this).ThemeChanged();
+            UserAppTheme = theme;
+
+            foreach (var window in Windows)
+            {
+                window.Handler?.UpdateValue(nameof(UserAppTheme));
+            }
+        });
+
+    protected override void OnResume()
+    {
+        base.OnResume();
+
+        var services = IPlatformApplication.Current?.Services;
+        services?.GetService<CurrentDay>()?.Update();
+        _ = services?.GetService<NoticesService>()?.RefreshAsync();
+        _ = services?.GetService<InstallReporter>()?.ReportAsync();
+        _ = services?.GetService<ErrorReporter>()?.SendWaitingAsync();
+    }
 
     private void SheetPopperOnSheetDisappeared(object sender, SheetEventArgs e)
     {
         if (SheetPageNavigationService.PageNavigationSource == PageNavigationSource.Device)
         {
-            PageUtilities.HandleSystemGoBack(e.Sheet, _previousPage);
+            var sheetBelow = (sender as ISheetPopper)?.DisplayedSheet;
+            MvvmHelpers.HandleSystemGoBack(e.Sheet, sheetBelow ?? _previousPage);
         }
     }
 
@@ -108,64 +75,42 @@ public partial class App
     {
         if (SheetPageNavigationService.PageNavigationSource == PageNavigationSource.Device)
         {
-            _previousPage = PageUtilities.GetOnNavigatedToTarget(e.Sheet, MainPage, true);
+            var mainPage = Windows.FirstOrDefault()?.Page;
+            if (mainPage != null)
+            {
+                _previousPage = MvvmHelpers.GetOnNavigatedToTarget(e.Sheet, mainPage, true);
+            }
         }
     }
-    
-    #endregion
 
-    protected override void RegisterTypes(IContainerRegistry containerRegistry)
+    public void OnWidgetInteraction(INativeWidgetProxy.NativeWidget widget)
     {
-        containerRegistry.RegisterLiteDb();
-
-        containerRegistry.RegisterAutoMapper();
-
-        containerRegistry.RegisterLayout();
-        
-        containerRegistry.RegisterNativeWidgetsCommunication();
-
-        containerRegistry.RegisterAuth();
-        containerRegistry.RegisterGoodBye();
-        containerRegistry.RegisterLuckyNumber();
-        containerRegistry.RegisterGrades();
-        containerRegistry.RegisterTimetable();
-        containerRegistry.RegisterAttendance();
-        containerRegistry.RegisterExams();
-        containerRegistry.RegisterHomework();
-        containerRegistry.RegisterMessages();
-        containerRegistry.RegisterNotes();
-
-        containerRegistry.RegisterSettings();
-
-        containerRegistry.RegisterUonet();
-    }
-
-    protected override void OnStart()
-    {
-        if (AppSettings.EnableAnalytics)
+        _requestedTab = widget switch
         {
-            AppCenter.Start($"ios={AppSettings.AppCenterSecret}", typeof(Analytics), typeof(Crashes));
-        }
-
-        base.OnStart();
-    }
-
-    public async void OnWidgetInteraction(INativeWidgetProxy.NativeWidget widget)
-    {
-        var tabName = widget switch
-        {
-            INativeWidgetProxy.NativeWidget.Timetable => nameof(TimetableView),
-            INativeWidgetProxy.NativeWidget.AttendanceStats => nameof(AttendanceView),
+            INativeWidgetProxy.NativeWidget.Timetable => typeof(TimetableView),
+            INativeWidgetProxy.NativeWidget.AttendanceStats => typeof(AttendanceView),
             _ => null
         };
 
-        if (tabName is null)
+        if (Windows.FirstOrDefault()?.Page is NavigationPage { RootPage: HomeTabbedPage homePage })
+        {
+            OpenRequestedTab(homePage);
+        }
+    }
+
+    internal async void OpenRequestedTab(HomeTabbedPage homePage)
+    {
+        if (_requestedTab is not { } requestedTab)
         {
             return;
         }
-        
-        var navigationService = Container.Resolve<INavigationService>();
 
-        await navigationService.SelectTabAsync(tabName);
+        _requestedTab = null;
+        homePage.SelectTab(requestedTab);
+
+        if (IPlatformApplication.Current?.Services.GetService<ISheetPopper>() is { } sheetPopper)
+        {
+            await sheetPopper.PopSheetAsync();
+        }
     }
 }

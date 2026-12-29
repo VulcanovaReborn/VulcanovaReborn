@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
@@ -6,7 +7,8 @@ using Vulcanova.Core.Uonet;
 using Vulcanova.Features.Auth.Accounts;
 using Vulcanova.Uonet;
 using Vulcanova.Uonet.Api.Auth;
-using Xamarin.Essentials;
+using Microsoft.Maui.Devices;
+using Vulcanova.Core.Journal;
 
 namespace Vulcanova.Features.Auth;
 
@@ -15,24 +17,38 @@ public class AuthenticationService : IAuthenticationService
     private readonly IApiClientFactory _apiClientFactory;
     private readonly IMapper _mapper;
     private readonly IAccountRepository _accountRepository;
+    private readonly JournalClientProvider _journal;
 
     public AuthenticationService(
         IApiClientFactory apiClientFactory,
         IMapper mapper,
-        IAccountRepository accountRepository)
+        IAccountRepository accountRepository,
+        JournalClientProvider journal)
     {
         _apiClientFactory = apiClientFactory;
         _mapper = mapper;
         _accountRepository = accountRepository;
+        _journal = journal;
     }
 
-    public async Task<Account[]> AuthenticateAsync(string token, string pin, string instanceUrl)
+    public async Task<Account[]> AuthenticateWithProviderAsync(JournalProvider provider,
+        IReadOnlyDictionary<string, string> fields)
     {
-        var identity = await ClientIdentityProvider.CreateClientIdentityAsync();
+        return await AssignIdsAsync(await _journal.Client.SignInAsync(provider, fields));
+    }
+
+    public async Task<Account[]> AuthenticateWithTokenAsync(string token, string pin, string instanceUrl)
+    {
+        return await AssignIdsAsync(await _journal.Client.SignInWithTokenAsync(token, pin, instanceUrl));
+    }
+
+    public async Task<Account[]> AuthenticateWithFebeAsync(string instanceUrl)
+    {
+        var identity = ClientIdentityProvider.CreateClientIdentity();
 
         var x509Certificate2 = identity.Certificate;
 
-        var device = $"Vulcanova – {DeviceInfo.Name}";
+        var device = $"Vulcanova Reborn – {DeviceInfo.Name}";
 
         var request = new RegisterClientRequest
         {
@@ -41,8 +57,6 @@ public class AuthenticationService : IAuthenticationService
             Certificate = Convert.ToBase64String(x509Certificate2.RawData),
             CertificateType = "X509",
             CertificateThumbprint = x509Certificate2.Thumbprint,
-            PIN = pin,
-            SecurityToken = token,
             SelfIdentifier = Guid.NewGuid().ToString()
         };
 
@@ -64,6 +78,16 @@ public class AuthenticationService : IAuthenticationService
             // in some rare cases, the data will contain duplicated periods
             account.Periods = account.Periods.GroupBy(p => p.Id).Select(g => g.First()).ToList();
             account.IdentityThumbprint = identity.Certificate.Thumbprint;
+            account.Id = await _accountRepository.GetNextAccountIdAsync();
+        }
+
+        return accounts;
+    }
+
+    private async Task<Account[]> AssignIdsAsync(Account[] accounts)
+    {
+        foreach (var account in accounts)
+        {
             account.Id = await _accountRepository.GetNextAccountIdAsync();
         }
 

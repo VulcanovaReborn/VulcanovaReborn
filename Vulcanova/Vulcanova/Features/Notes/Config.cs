@@ -7,7 +7,7 @@ public static class Config
 {
     public static void RegisterNotes(this IContainerRegistry container)
     {
-        container.RegisterForNavigation<NoteDetailsView>();
+        container.RegisterForNavigation<NoteDetailsView, NoteDetailsViewModel>();
 
         container.RegisterScoped<INotesRepository, NotesRepository>();
         container.RegisterScoped<INotesService, NotesService>();

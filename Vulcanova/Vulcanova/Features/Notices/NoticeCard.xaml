@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+             xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls"
+             xmlns:notices="clr-namespace:Vulcanova.Features.Notices"
+             xmlns:resx="clr-namespace:Vulcanova.Resources"
+             x:DataType="notices:Notice"
+             x:Class="Vulcanova.Features.Notices.NoticeCard"
+             x:Name="Root">
+    <ContentView.Content>
+        <Border x:Name="Card" StrokeShape="RoundRectangle 10" StrokeThickness="0" Padding="20,8,8,20">
+            <Border.Triggers>
+                <DataTrigger TargetType="Border" Binding="{Binding Level}" Value="warning">
+                    <Setter Property="BackgroundColor"
+                            Value="{AppThemeBinding Light={StaticResource LightWarningColorDarker}, Dark={StaticResource DarkWarningColorDarker}}" />
+                </DataTrigger>
+                <DataTrigger TargetType="Border" Binding="{Binding Level}" Value="critical">
+                    <Setter Property="BackgroundColor"
+                            Value="{AppThemeBinding Light={StaticResource LightErrorColorDarker}, Dark={StaticResource DarkErrorColorDarker}}" />
+                </DataTrigger>
+            </Border.Triggers>
+            <Border.BackgroundColor>
+                <AppThemeBinding Light="{StaticResource LightDashboardControlColor}" Dark="{StaticResource DarkDashboardControlColor}" />
+            </Border.BackgroundColor>
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding OpenCommand, Source={x:Reference Root}, x:DataType=notices:NoticeCard}"
+                                      CommandParameter="{Binding .}" />
+            </Border.GestureRecognizers>
+            <Grid ColumnDefinitions="Auto,*,44" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10">
+                <layout:TintedCachedImage
+                    WidthRequest="22"
+                    HeightRequest="22"
+                    VerticalOptions="Center"
+                    Source="resource://Vulcanova.Resources.Icons.alert-circle-outline.svg"
+                    TintColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}" />
+                <Label Grid.Column="1"
+                       MinimumHeightRequest="44"
+                       VerticalTextAlignment="Center"
+                       Style="{StaticResource MediumLabelStyle}"
+                       FontAttributes="Bold"
+                       Text="{Binding Title}" />
+                <Grid Grid.Column="2"
+                      HeightRequest="44"
+                      IsVisible="{Binding CanDismiss}"
+                      VerticalOptions="Start"
+                      BackgroundColor="Transparent"
+                      SemanticProperties.Description="{x:Static resx:Strings.NoticeDismiss}">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding DismissCommand, Source={x:Reference Root}, x:DataType=notices:NoticeCard}"
+                                              CommandParameter="{Binding .}" />
+                    </Grid.GestureRecognizers>
+                    <layout:TintedCachedImage
+                        WidthRequest="22"
+                        HeightRequest="22"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center"
+                        Source="resource://Vulcanova.Resources.Icons.close-outline.svg"
+                        TintColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}" />
+                </Grid>
+                <Label Grid.Row="1" Grid.ColumnSpan="3" Margin="0,4,12,0" Text="{Binding Summary}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding HasFormattedSummary}" Value="True">
+                            <Setter Property="IsVisible" Value="False" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+                <controls:HtmlLabel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,4,12,0"
+                                    IsVisible="{Binding HasFormattedSummary}"
+                                    InputTransparent="True"
+                                    Html="{Binding SummaryHtml}" />
+                <Label Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10,12,0"
+                       IsVisible="{Binding HasMore}"
+                       FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource LightPrimaryColor}, Dark={StaticResource DarkPrimaryColor}}"
+                       Text="Dowiedz się więcej" />
+            </Grid>
+        </Border>
+    </ContentView.Content>
+</ContentView>

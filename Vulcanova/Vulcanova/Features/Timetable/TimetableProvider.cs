@@ -1,3 +1,4 @@
+using Vulcanova.Core.Rx;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -49,7 +50,7 @@ public sealed class TimetableProvider : ITimetableProvider
                     LoadTimetableEntriesTo = maxDateOfTimetableEntriesToLoad.Value
                 };
             })
-            .Select(changesInfo => _timetableEntryService.GetEntries(accountId,
+            .ConcatMapThenFail(changesInfo => _timetableEntryService.GetEntries(accountId,
                     changesInfo.LoadTimetableEntriesFrom,
                     changesInfo.LoadTimetableEntriesTo)
                 .Select(entries => new
@@ -57,6 +58,5 @@ public sealed class TimetableProvider : ITimetableProvider
                     Entries = entries as TimetableEntry[] ?? entries.ToArray(),
                     changesInfo.Changes
                 }))
-            .Switch()
             .Select(x => TimetableBuilder.BuildTimetable(x.Entries, x.Changes));
 }

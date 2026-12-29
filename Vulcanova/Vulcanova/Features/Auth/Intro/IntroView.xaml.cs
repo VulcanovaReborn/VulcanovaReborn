@@ -1,10 +1,8 @@
 using System.Reactive.Disposables;
 using ReactiveUI;
-using Xamarin.Forms.Xaml;
 
 namespace Vulcanova.Features.Auth.Intro;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class IntroView
 {
     public IntroView()
@@ -16,7 +14,7 @@ public partial class IntroView
             this.BindCommand(ViewModel, x => x.AddAccount, x => x.AddAccountButton)
                 .DisposeWith(disposable);
 
-            this.OneWayBind(ViewModel, x => x.OpenGitHubLink, x => x.GithubLinkTapRecognizer.Command)
+            this.OneWayBind(ViewModel, x => x.OpenProjectWebsite, x => x.ProjectWebsiteTapRecognizer.Command)
                 .DisposeWith(disposable);
         });
     }

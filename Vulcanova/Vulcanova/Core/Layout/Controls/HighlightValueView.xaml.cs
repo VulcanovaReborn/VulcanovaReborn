@@ -1,9 +1,8 @@
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Core.Layout.Controls;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class HighlightValueView
 {
     public static readonly BindableProperty NameProperty =

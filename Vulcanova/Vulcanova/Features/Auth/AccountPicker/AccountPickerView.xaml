@@ -1,14 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
 <layout:ReactiveSheetPage
-    x:TypeArguments="accountPicker:AccountPickerViewModel" xmlns="http://xamarin.com/schemas/2014/forms"
+    x:TypeArguments="accountPicker:AccountPickerViewModel"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
-    xmlns:accounts="clr-namespace:Vulcanova.Features.Auth.Accounts;assembly=Vulcanova"
-    xmlns:views="http://xamarin.com/schemas/2020/toolkit"
-    xmlns:resx="clr-namespace:Vulcanova.Resources;assembly=Vulcanova"
-    xmlns:layout="clr-namespace:Vulcanova.Core.Layout;assembly=Vulcanova"
-    xmlns:accountPicker="clr-namespace:Vulcanova.Features.Auth.AccountPicker;assembly=Vulcanova"
-    xmlns:ios="clr-namespace:Xamarin.Forms.PlatformConfiguration.iOSSpecific;assembly=Xamarin.Forms.Core"
-    xmlns:vulcanovaIos="clr-namespace:Vulcanova.Core.Layout.PlatformSpecific.iOS;assembly=Vulcanova"
+    xmlns:xct="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    xmlns:accounts="clr-namespace:Vulcanova.Features.Auth.Accounts"
+    xmlns:resx="clr-namespace:Vulcanova.Resources"
+    xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+    xmlns:accountPicker="clr-namespace:Vulcanova.Features.Auth.AccountPicker"
+    xmlns:ios="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;assembly=Microsoft.Maui.Controls"
+    xmlns:vulcanovaIos="clr-namespace:Vulcanova.Core.Layout.PlatformSpecific.iOS"
     vulcanovaIos:Sheet.HasCloseButton="False"
     ios:Page.UseSafeArea="True"
     x:Class="Vulcanova.Features.Auth.AccountPicker.AccountPickerView"
@@ -17,76 +18,75 @@
     <layout:ReactiveSheetPage.Resources>
         <accounts:PupilToInitialsConverter x:Key="PupilToInitialsConverter" />
         <accountPicker:AccountDisplayNameConverter x:Key="AccountDisplayNameConverter" />
-        <Style TargetType="StackLayout">
+        <Style TargetType="VerticalStackLayout">
             <Setter Property="BackgroundColor"
                     Value="{AppThemeBinding Dark={StaticResource DarkPanelColor}, Light={StaticResource LightPanelColor}}" />
         </Style>
     </layout:ReactiveSheetPage.Resources>
-    <ContentView.Content>
-        <StackLayout>
-            <Label Style="{StaticResource TitleLabelStyle}" HorizontalOptions="FillAndExpand"
+    <ContentPage.Content>
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6" Padding="0,0,0,16">
+            <Label Style="{StaticResource TitleLabelStyle}"
+                   HorizontalOptions="Fill"
                    Padding="16, 16, 16, 0"
                    LineBreakMode="TailTruncation"
                    Text="{x:Static resx:Strings.AccountPickerTitle}" />
-            <CollectionView BindingContext="{x:Reference View}" ItemsSource="{Binding ViewModel.AvailableAccounts}">
+            <CollectionView Grid.Row="1"
+                            BindingContext="{x:Reference View}"
+                            ItemsSource="{Binding ViewModel.AvailableAccounts}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="accounts:Account">
                         <SwipeView>
                             <SwipeView.LeftItems>
                                 <SwipeItems>
-                                    <SwipeItemView
-                                        BackgroundColor="{AppThemeBinding Light={StaticResource LightErrorColor}, Dark={StaticResource DarkErrorColor}}"
-                                        Command="{Binding Source={RelativeSource AncestorType={x:Type accountPicker:AccountPickerViewModel}}, Path=DeleteAccount}"
-                                        CommandParameter="{Binding Id}">
-                                        <StackLayout VerticalOptions="Center"
-                                                     Spacing="0"
-                                                     BackgroundColor="{AppThemeBinding Light={StaticResource LightErrorColor}, Dark={StaticResource DarkErrorColor}}">
-                                            <layout:TintedCachedImage
-                                                BackgroundColor="{AppThemeBinding Light={StaticResource LightErrorColor}, Dark={StaticResource DarkErrorColor}}"
-                                                HeightRequest="24"
-                                                WidthRequest="24"
-                                                Margin="30, 0"
-                                                Source="resource://Vulcanova.Resources.Icons.trash-outline.svg"
-                                                TintColor="{StaticResource DarkPrimaryTextColor}" />
-                                            <Label HorizontalTextAlignment="Center"
-                                                   FontSize="Small"
-                                                   TextColor="{StaticResource DarkPrimaryTextColor}"
-                                                   Text="{x:Static resx:Strings.CommonDelete}" />
-                                        </StackLayout>
-                                    </SwipeItemView>
+                                    <accountPicker:SignOutSwipeItem
+                                        Command="{Binding Source={x:Reference View}, Path=ViewModel.DeleteAccount}"
+                                        CommandParameter="{Binding Id}" />
                                 </SwipeItems>
                             </SwipeView.LeftItems>
-                            <Grid ColumnSpacing="12"
+                            <SwipeView.RightItems>
+                                <SwipeItems>
+                                    <accountPicker:SignOutSwipeItem
+                                        Command="{Binding Source={x:Reference View}, Path=ViewModel.DeleteAccount}"
+                                        CommandParameter="{Binding Id}" />
+                                </SwipeItems>
+                            </SwipeView.RightItems>
+                            <Grid x:Name="AccountRow"
+                                  ColumnSpacing="12"
+                                  ColumnDefinitions="Auto,*,Auto,35"
                                   Padding="16, 8"
-                                  xct:TouchEffect.NormalBackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}"
-                                  xct:TouchEffect.PressedBackgroundColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                                  xct:TouchEffect.Command="{Binding Source={x:Reference View}, Path=ViewModel.OpenAccount}"
-                                  xct:TouchEffect.CommandParameter="{Binding Id}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <views:AvatarView
+                                  BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Source={x:Reference View}, Path=ViewModel.OpenAccount}"
+                                        CommandParameter="{Binding Id}" />
+                                </Grid.GestureRecognizers>
+                                <xct:AvatarView
                                     VerticalOptions="Center"
+                                    WidthRequest="40"
+                                    HeightRequest="40"
+                                    CornerRadius="20"
                                     Text="{Binding Pupil, Converter={StaticResource PupilToInitialsConverter}}"
-                                    Color="{AppThemeBinding Dark={StaticResource DarkTranslucentPrimaryColor}, Light={StaticResource LightTranslucentPrimaryColor}}"
+                                    ImageSource="{Binding ProfilePhoto}"
+                                    BackgroundColor="{AppThemeBinding Dark={StaticResource DarkTranslucentPrimaryColor}, Light={StaticResource LightTranslucentPrimaryColor}}"
                                     TextColor="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}" />
-                                <StackLayout Grid.Column="1" Spacing="0" Background="Transparent">
+                                <VerticalStackLayout Grid.Column="1" Spacing="0" BackgroundColor="Transparent">
                                     <Label Text="{Binding ., Converter={StaticResource AccountDisplayNameConverter}}" />
                                     <Label
                                         FontSize="Small"
-                                        TextColor="{AppThemeBinding Dark={StaticResource DarkSecondaryTextColor}, Light={StaticResource LightSecondaryTextColor}}">
-                                        <Label.Text>
-                                            <MultiBinding StringFormat="{}{0} – {1}">
-                                                <Binding Path="Unit.Short" />
-                                                <Binding Path="ClassDisplay" />
-                                            </MultiBinding>
-                                        </Label.Text>
-                                    </Label>
-                                </StackLayout>
+                                        TextColor="{AppThemeBinding Dark={StaticResource DarkSecondaryTextColor}, Light={StaticResource LightSecondaryTextColor}}"
+                                           Text="{Binding SchoolAndClass}" />
+                                </VerticalStackLayout>
                                 <layout:TintedCachedImage
                                     Grid.Column="2"
+                                    VerticalOptions="Center"
+                                    HeightRequest="28"
+                                    WidthRequest="28"
+                                    IsVisible="{Binding RegisterIcon, Converter={xct:IsNotNullConverter}}"
+                                    SemanticProperties.Description="{Binding RegisterName}"
+                                    Source="{Binding RegisterIcon}"
+                                    TintColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                                <layout:TintedCachedImage
+                                    Grid.Column="3"
                                     IsVisible="{Binding IsActive}"
                                     HeightRequest="35"
                                     WidthRequest="35"
@@ -97,10 +97,11 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
-            <Button Command="{Binding Source={x:Reference View}, Path=ViewModel.OpenAddAccountPage}"
+            <Button Grid.Row="2"
+                    Command="{Binding Source={x:Reference View}, Path=ViewModel.OpenAddAccountPage}"
                     Style="{StaticResource DefaultButtonStyle}"
                     Text="{x:Static resx:Strings.AddNewAccountButton}"
                     Margin="16, 0" />
-        </StackLayout>
-    </ContentView.Content>
+        </Grid>
+    </ContentPage.Content>
 </layout:ReactiveSheetPage>

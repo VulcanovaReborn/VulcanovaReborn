@@ -1,4 +1,5 @@
 using Prism.Navigation;
+using ReactiveUI;
 using Vulcanova.Core.Mvvm;
 
 namespace Vulcanova.Features.Settings.Grades;
@@ -8,13 +9,21 @@ public class ValueOfPlusPickerViewModel : ViewModelBase
     public decimal SelectedValue
     {
         get => _appSettings.Modifiers.PlusSettings.SelectedValue;
-        set => _appSettings.Modifiers.PlusSettings.SelectedValue = value;
+        set
+        {
+            _appSettings.Modifiers.PlusSettings.SelectedValue = value;
+            this.RaisePropertyChanged();
+        }
     }
 
     public bool UsesCustomValue
     {
         get => _appSettings.Modifiers.PlusSettings.UsesCustomValue;
-        set => _appSettings.Modifiers.PlusSettings.UsesCustomValue = value;
+        set
+        {
+            _appSettings.Modifiers.PlusSettings.UsesCustomValue = value;
+            this.RaisePropertyChanged();
+        }
     }
 
     private readonly AppSettings _appSettings;

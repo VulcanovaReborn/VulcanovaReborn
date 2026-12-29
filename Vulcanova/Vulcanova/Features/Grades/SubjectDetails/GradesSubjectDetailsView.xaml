@@ -1,52 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <layout:ReactiveSheetPage
-    x:TypeArguments="subjectDetails:GradesSubjectDetailsViewModel" xmlns="http://xamarin.com/schemas/2014/forms"
+    x:TypeArguments="subjectDetails:GradesSubjectDetailsViewModel"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:xct="http://xamarin.com/schemas/2020/toolkit"
-    xmlns:xe="clr-namespace:XamEffects;assembly=XamEffects"
-    xmlns:grades="clr-namespace:Vulcanova.Features.Grades;assembly=Vulcanova"
-    xmlns:resx="clr-namespace:Vulcanova.Resources;assembly=Vulcanova"
-    xmlns:converters="clr-namespace:Vulcanova.Core.Layout.Converters;assembly=Vulcanova"
-    xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls;assembly=Vulcanova"
-    xmlns:layout="clr-namespace:Vulcanova.Core.Layout;assembly=Vulcanova"
-    xmlns:subjectDetails="clr-namespace:Vulcanova.Features.Grades.SubjectDetails;assembly=Vulcanova"
+    xmlns:xct="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    xmlns:grades="clr-namespace:Vulcanova.Features.Grades"
+    xmlns:resx="clr-namespace:Vulcanova.Resources"
+    xmlns:converters="clr-namespace:Vulcanova.Core.Layout.Converters"
+    xmlns:controls="clr-namespace:Vulcanova.Core.Layout.Controls"
+    xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+    xmlns:simulation="clr-namespace:Vulcanova.Features.Grades.Simulation"
+    xmlns:subjectDetails="clr-namespace:Vulcanova.Features.Grades.SubjectDetails"
     x:Class="Vulcanova.Features.Grades.SubjectDetails.GradesSubjectDetailsView"
     x:Name="View"
     BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
-    <ContentPage.Effects>
-        <layout:SheetCloseButtonEffect />
-    </ContentPage.Effects>
     <ContentPage.Resources>
         <ResourceDictionary>
             <grades:GradeColorConverter x:Key="GradeColorConverter" />
             <converters:FallbackStringConverter x:Key="FallbackStringConverter" />
-            <Style ApplyToDerivedTypes="true" TargetType="StackLayout">
+            <Style ApplyToDerivedTypes="True" TargetType="VerticalStackLayout">
                 <Setter Property="BackgroundColor"
                         Value="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}" />
             </Style>
+            <DataTemplate x:Key="ReceivedGradeTemplate" x:DataType="grades:Grade">
+                <VerticalStackLayout x:Name="GradeRow" Padding="0, 1">
+                    <VerticalStackLayout.Behaviors>
+                        <xct:TouchBehavior
+                            DefaultBackgroundColor="Transparent"
+                            BindingContext="{Binding Source={x:Reference GradeRow}, Path=BindingContext}"
+                            IsEnabled="{Binding Source={x:Reference View}, Path=ViewModel.CanShare}"
+                            LongPressCommand="{Binding Source={x:Reference View}, Path=ViewModel.ShareGrade}"
+                            LongPressCommandParameter="{Binding .}"
+                            PressedBackgroundColor="{StaticResource PressedOverlayColor}" />
+                    </VerticalStackLayout.Behaviors>
+                    <Grid Padding="12, 8" ColumnDefinitions="Auto,*">
+                        <Label
+                            VerticalTextAlignment="Center"
+                            HorizontalTextAlignment="Center"
+                            FontSize="Large"
+                            Padding="4, 0"
+                            MinimumWidthRequest="{Binding Source={x:Reference View}, Path=ViewModel.GradeColumnWidth}"
+                            MaximumWidthRequest="140"
+                            Text="{Binding Content}"
+                            LineBreakMode="TailTruncation">
+                            <Label.TextColor>
+                                <MultiBinding Converter="{StaticResource GradeColorConverter}">
+                                    <Binding Path="Column.Color" />
+                                    <layout:AppThemeBindingInMultiBinding Light="0" Dark="1" />
+                                </MultiBinding>
+                            </Label.TextColor>
+                        </Label>
+                        <VerticalStackLayout Grid.Column="1" Spacing="0" BackgroundColor="Transparent">
+                            <Label FontSize="Small" FontAttributes="Bold"
+                                   Text="{Binding Column.Name, Converter={StaticResource FallbackStringConverter}, ConverterParameter={x:Static resx:Strings.GradeEmptyNameLabel}}" />
+                            <HorizontalStackLayout BackgroundColor="Transparent" Spacing="4">
+                                <Label Text="{Binding ContentRaw}" FontSize="Small" />
+                                <Label FontSize="Small"
+                                       Text="{Binding Column.Weight, StringFormat={x:Static resx:Strings.GradeWeightLabel}}" />
+                            </HorizontalStackLayout>
+                            <HorizontalStackLayout BackgroundColor="Transparent" Spacing="4">
+                                <Label FontSize="Small"
+                                       Text="{Binding DateCreated, StringFormat={x:Static resx:Strings.GradeCreatedDateLabel}}" />
+                                <Label FontSize="Small" IsVisible="{Binding IsModified}"
+                                       Text="{Binding DateModify, StringFormat={x:Static resx:Strings.GradeModifiedDateLabel}}" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Grid>
+                    <BoxView Style="{StaticResource SeparatorStyle}" />
+                </VerticalStackLayout>
+            </DataTemplate>
+            <DataTemplate x:Key="SimulatedGradeTemplate" x:DataType="simulation:SimulatedGrade">
+                <VerticalStackLayout Padding="0, 1">
+                    <Grid Padding="12, 8" ColumnDefinitions="Auto,*,Auto">
+                        <Label Style="{StaticResource PrimaryColorLabelStyle}"
+                               VerticalTextAlignment="Center"
+                               HorizontalTextAlignment="Center"
+                               FontSize="Large"
+                               Padding="4, 0"
+                               MinimumWidthRequest="{Binding Source={x:Reference View}, Path=ViewModel.GradeColumnWidth}"
+                               MaximumWidthRequest="140"
+                               Text="{Binding Content}"
+                               LineBreakMode="TailTruncation" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center" BackgroundColor="Transparent">
+                            <Label FontSize="Small" FontAttributes="Bold"
+                                   Text="{x:Static resx:Strings.GradeSimulationName}" />
+                            <Label FontSize="Small"
+                                   Text="{Binding Weight, StringFormat={x:Static resx:Strings.GradeWeightLabel}}" />
+                        </VerticalStackLayout>
+                        <Grid Grid.Column="2" WidthRequest="44" HeightRequest="44" BackgroundColor="Transparent"
+                              SemanticProperties.Description="{x:Static resx:Strings.CommonDelete}">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={x:Reference View}, Path=ViewModel.RemoveSimulatedGrade}"
+                                    CommandParameter="{Binding .}" />
+                            </Grid.GestureRecognizers>
+                            <layout:TintedCachedImage
+                                WidthRequest="22"
+                                HeightRequest="22"
+                                HorizontalOptions="Center"
+                                VerticalOptions="Center"
+                                InputTransparent="True"
+                                Source="resource://Vulcanova.Resources.Icons.close-outline.svg"
+                                TintColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                        </Grid>
+                    </Grid>
+                    <BoxView Style="{StaticResource SeparatorStyle}" />
+                </VerticalStackLayout>
+            </DataTemplate>
+            <subjectDetails:SubjectGradeTemplateSelector x:Key="GradeTemplateSelector"
+                                                         Received="{StaticResource ReceivedGradeTemplate}"
+                                                         Simulated="{StaticResource SimulatedGradeTemplate}" />
         </ResourceDictionary>
     </ContentPage.Resources>
     <layout:SheetPage.Content>
-        <StackLayout Spacing="16" Padding="0, 16">
-            <Label Style="{StaticResource TitleLabelStyle}" HorizontalOptions="FillAndExpand"
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="16" Padding="0, 16">
+            <Label Style="{StaticResource TitleLabelStyle}"
+                   HorizontalOptions="Fill"
                    Padding="16, 0"
-                   Margin="{OnPlatform iOS='0,0,32,0'}"
+                   Margin="{OnPlatform iOS='0,0,92,0', Default='0,0,44,0'}"
                    LineBreakMode="TailTruncation"
                    Text="{Binding Subject.SubjectName}" />
-            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-                <StackLayout Orientation="Horizontal" Spacing="16" Padding="16, 0">
+            <controls:FloatingButton
+                Size="32"
+                IconSize="20"
+                IsVisible="True"
+                Margin="{OnPlatform iOS='0,2,65,0', Default='0,0,16,0'}"
+                HorizontalOptions="End"
+                VerticalOptions="Start"
+                SemanticProperties.Description="{x:Static resx:Strings.GradeSimulationTitle}"
+                Command="{Binding OpenSimulation}"
+                Source="resource://Vulcanova.Resources.Icons.calculator-outline.svg" />
+            <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout Spacing="16" Padding="16, 0">
                     <controls:HighlightValueView Name="{x:Static resx:Strings.GradesAverageLabel}"
-                                                 Value="{Binding Subject.Average, StringFormat='{0:F2}'}" />
-                    <Frame HasShadow="False" Padding="0, 10" Margin="0">
-                        <BoxView WidthRequest="1" HeightRequest="2"
-                                 BackgroundColor="{AppThemeBinding Dark={StaticResource DarkSecondaryTextColor}, Light={StaticResource LightSecondaryTextColor}}" />
-                    </Frame>
+                                                 Value="{Binding Average}" />
+                    <BoxView WidthRequest="1" HeightRequest="24" VerticalOptions="Center"
+                             BackgroundColor="{AppThemeBinding Dark={StaticResource DarkSecondaryTextColor}, Light={StaticResource LightSecondaryTextColor}}" />
                     <controls:HighlightValueView Name="{x:Static resx:Strings.GradesAnnualAverageLabel}"
-                                                 Value="{Binding Subject.AnnualAverage, StringFormat='{0:F2}'}">
+                                                 Value="{Binding AnnualAverage}">
                         <controls:HighlightValueView.ValueAdornment>
                             <layout:TintedCachedImage
                                 WidthRequest="24"
+                                HeightRequest="24"
                                 Source="resource://Vulcanova.Resources.Icons.help-circle-outline.svg"
                                 TintColor="{AppThemeBinding Light={StaticResource LightPrimaryTextColor}, Dark={StaticResource DarkPrimaryTextColor}}">
                                 <layout:TintedCachedImage.GestureRecognizers>
@@ -55,59 +150,17 @@
                             </layout:TintedCachedImage>
                         </controls:HighlightValueView.ValueAdornment>
                     </controls:HighlightValueView>
-                    <Frame HasShadow="False" Padding="0, 10" Margin="0">
-                        <BoxView WidthRequest="1" HeightRequest="2"
-                                 BackgroundColor="{AppThemeBinding Dark={StaticResource DarkSecondaryTextColor}, Light={StaticResource LightSecondaryTextColor}}" />
-                    </Frame>
+                    <BoxView WidthRequest="1" HeightRequest="24" VerticalOptions="Center"
+                             BackgroundColor="{AppThemeBinding Dark={StaticResource DarkSecondaryTextColor}, Light={StaticResource LightSecondaryTextColor}}" />
                     <controls:HighlightValueView Name="{x:Static resx:Strings.GradesCountLabel}"
                                                  Value="{Binding Subject.Grades.Count}" />
-                </StackLayout>
+                </HorizontalStackLayout>
             </ScrollView>
             <CollectionView
-                ItemsSource="{Binding Subject.Grades}"
-                BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}">
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="grades:Grade">
-                        <StackLayout Padding="0, 1"
-                                     xct:TouchEffect.IsAvailable="{Binding Source={RelativeSource AncestorType={x:Type subjectDetails:GradesSubjectDetailsViewModel}}, Path=CanShare}"
-                                     xct:TouchEffect.LongPressCommand="{Binding Source={RelativeSource AncestorType={x:Type subjectDetails:GradesSubjectDetailsViewModel}}, Path=ShareGrade}"
-                                     xct:TouchEffect.LongPressCommandParameter="{Binding .}"
-                                     xe:TouchEffect.Color="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}">
-                            <Grid Padding="12, 8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="46"></ColumnDefinition>
-                                    <ColumnDefinition Width="*"></ColumnDefinition>
-                                </Grid.ColumnDefinitions>
-                                <Label
-                                    VerticalTextAlignment="Center"
-                                    HorizontalTextAlignment="Center"
-                                    FontSize="Large"
-                                    TextColor="{Binding Column.Color, Converter={StaticResource GradeColorConverter}, ConverterParameter={AppThemeBinding Dark={StaticResource DarkPrimaryTextColor}, Light={StaticResource LightPrimaryTextColor}}}"
-                                    Text="{Binding Content}"
-                                    LineBreakMode="TailTruncation" />
-                                <StackLayout Grid.Column="1" Orientation="Vertical" Spacing="0"
-                                             BackgroundColor="Transparent">
-                                    <Label FontSize="Small" FontAttributes="Bold"
-                                           Text="{Binding Column.Name, Converter={StaticResource FallbackStringConverter}, ConverterParameter={x:Static resx:Strings.GradeEmptyNameLabel}}" />
-                                    <StackLayout Orientation="Horizontal" BackgroundColor="Transparent">
-                                        <Label Text="{Binding ContentRaw}" FontSize="Small" />
-                                        <Label FontSize="Small"
-                                               Text="{Binding Column.Weight, StringFormat={x:Static resx:Strings.GradeWeightLabel}}" />
-                                    </StackLayout>
-                                    <StackLayout Orientation="Horizontal" BackgroundColor="Transparent">
-                                        <Label FontSize="Small"
-                                               Text="{Binding DateCreated, StringFormat={x:Static resx:Strings.GradeCreatedDateLabel}}" />
-                                        <Label FontSize="Small" IsVisible="{Binding IsModified}"
-                                               Text="{Binding DateModify, StringFormat={x:Static resx:Strings.GradeModifiedDateLabel}}" />
-                                    </StackLayout>
-                                </StackLayout>
-                            </Grid>
-                            <!-- Separator -->
-                            <BoxView Style="{StaticResource SeparatorStyle}" />
-                        </StackLayout>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
-        </StackLayout>
+                Grid.Row="2"
+                ItemsSource="{Binding Grades}"
+                ItemTemplate="{StaticResource GradeTemplateSelector}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource LightPanelColor}, Dark={StaticResource DarkPanelColor}}" />
+        </Grid>
     </layout:SheetPage.Content>
 </layout:ReactiveSheetPage>

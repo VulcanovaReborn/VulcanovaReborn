@@ -1,42 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:forms="clr-namespace:FFImageLoading.Svg.Forms;assembly=FFImageLoading.Svg.Forms"
-             xmlns:iOsSpecific="clr-namespace:Xamarin.Forms.PlatformConfiguration.iOSSpecific;assembly=Xamarin.Forms.Core"
-             xmlns:pancakeView="clr-namespace:Xamarin.Forms.PancakeView;assembly=Xamarin.Forms.PancakeView"
-             xmlns:essentials="clr-namespace:Xamarin.Essentials;assembly=Xamarin.Essentials"
-             xmlns:resx="clr-namespace:Vulcanova.Resources;assembly=Vulcanova"
+             xmlns:iOsSpecific="clr-namespace:Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific;assembly=Microsoft.Maui.Controls"
+             xmlns:layout="clr-namespace:Vulcanova.Core.Layout"
+             xmlns:resx="clr-namespace:Vulcanova.Resources"
              iOsSpecific:Page.UseSafeArea="True"
              NavigationPage.HasNavigationBar="True"
              Title="{x:Static resx:Strings.SettingsAboutApp}"
              x:Class="Vulcanova.Features.Settings.About.AboutPage">
     <ContentPage.Content>
-        <StackLayout>
-            <StackLayout
-                VerticalOptions="CenterAndExpand" Padding="20">
-                <StackLayout Spacing="20">
-                    <pancakeView:PancakeView HorizontalOptions="Center" CornerRadius="32">
-                        <pancakeView:PancakeView.Shadow>
-                            <pancakeView:DropShadow Color="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}" Opacity="0.1" BlurRadius="16" Offset="0, 24" />
-                        </pancakeView:PancakeView.Shadow>
-                        <forms:SvgCachedImage Source="resource://Vulcanova.Resources.Icons.vulcanova.svg"
-                                              WidthRequest="128" />
-                    </pancakeView:PancakeView>
-                    <StackLayout BackgroundColor="Transparent">
-                    <Label FontAttributes="Bold" Text="Vulcanova" FontSize="Title" HorizontalOptions="Center" />
+        <Grid RowDefinitions="*,Auto" Padding="0,0,0,16">
+            <VerticalStackLayout VerticalOptions="Center" Padding="20" Spacing="20">
+                <Grid HorizontalOptions="Center">
+                    <Ellipse x:Name="Glow"
+                             Margin="-86"
+                             WidthRequest="300"
+                             HeightRequest="300"
+                             StrokeThickness="0"
+                             InputTransparent="True" />
+                    <Border HorizontalOptions="Center"
+                            StrokeThickness="0"
+                            StrokeShape="RoundRectangle 32"
+                            BackgroundColor="Transparent">
+                        <Border.Shadow>
+                            <Shadow Opacity="0.1"
+                                    Radius="16"
+                                    Offset="0,24">
+                                <Shadow.Brush>
+                                    <SolidColorBrush Color="{AppThemeBinding Dark={StaticResource DarkPrimaryColor}, Light={StaticResource LightPrimaryColor}}" />
+                                </Shadow.Brush>
+                            </Shadow>
+                        </Border.Shadow>
+                        <layout:TintedCachedImage Source="resource://Vulcanova.Resources.Icons.vulcanova.svg"
+                                                  WidthRequest="128"
+                                                  HeightRequest="128" />
+                    </Border>
+                </Grid>
+                <VerticalStackLayout BackgroundColor="Transparent" Spacing="6">
+                    <Label FontAttributes="Bold" Text="Vulcanova Reborn" FontSize="Title" HorizontalOptions="Center" />
                     <Label HorizontalTextAlignment="Center" Text="{x:Static resx:Strings.VulcanovaSubheadingLabel}" />
-                    </StackLayout>
-                </StackLayout>
-            </StackLayout>
-            <StackLayout Spacing="2">
-                <Label FontSize="Small" HorizontalTextAlignment="Center"
-                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
-                       Text="{Binding Source={x:Static essentials:AppInfo.VersionString}, StringFormat='v{0}'}"/>
-                <Label FontSize="Small" HorizontalTextAlignment="Center"
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Row="1" Spacing="2">
+                <Label x:Name="VersionLabel"
+                       FontSize="Small"
+                       HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                <Label FontSize="Small"
+                       HorizontalTextAlignment="Center"
                        TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
                        Text="{x:Static resx:Strings.AboutAuthors}" />
-            </StackLayout>
-        </StackLayout>
+            </VerticalStackLayout>
+        </Grid>
     </ContentPage.Content>
 </ContentPage>

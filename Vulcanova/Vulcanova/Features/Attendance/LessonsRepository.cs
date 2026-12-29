@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using LiteDB.Async;
 using Vulcanova.Features.Auth;
+using Vulcanova.Core.Data;
 
 namespace Vulcanova.Features.Attendance;
 
@@ -18,23 +19,20 @@ public class LessonsRepository : ILessonsRepository, IHasAccountRemovalCleanup
     public async Task<IEnumerable<Lesson>> GetLessonsForAccountAsync(int accountId, DateTime monthAndYear)
     {
         return await _db.GetCollection<Lesson>()
-            .FindAsync(g =>
-                g.Id.AccountId == accountId && g.Date.Year == monthAndYear.Year && g.Date.Month == monthAndYear.Month);
+            .Query().Where(g =>
+                g.Id.AccountId == accountId && g.Date.Year == monthAndYear.Year && g.Date.Month == monthAndYear.Month).ToListAsync();
     }
 
     public async Task<IEnumerable<Lesson>> GetLessonsBetweenAsync(int accountId, DateTime start, DateTime end)
     {
         return await _db.GetCollection<Lesson>()
-            .FindAsync(g => g.Id.AccountId == accountId && g.Date >= start && g.Date <= end);
+            .Query().Where(g => g.Id.AccountId == accountId && g.Date >= start && g.Date <= end).ToListAsync();
     }
 
-    public async Task UpsertLessonsForAccountAsync(IEnumerable<Lesson> entries, int accountId, DateTime monthAndYear)
+    public async Task ReplaceLessonsForAccountAsync(IEnumerable<Lesson> entries, int accountId, DateTime from,
+        DateTime to)
     {
-        await _db.GetCollection<Lesson>()
-            .DeleteManyAsync(g =>
-                g.Date.Year == monthAndYear.Year && g.Date.Month == monthAndYear.Month && g.Id.AccountId == accountId);
-
-        await _db.GetCollection<Lesson>().UpsertAsync(entries);
+        await _db.ReplaceAsync(g => g.Id.AccountId == accountId && g.Date >= from && g.Date <= to, entries);
     }
 
     async Task IHasAccountRemovalCleanup.DoPostRemovalCleanUpAsync(int accountId)

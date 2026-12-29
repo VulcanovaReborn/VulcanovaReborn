@@ -1,11 +1,10 @@
 using System;
 using System.Linq;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Settings.HttpTrafficLogger.Details;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class HttpRequestView
 {
     public static readonly BindableProperty LogEntryProperty = BindableProperty.Create(nameof(LogEntry),
@@ -27,7 +26,7 @@ public partial class HttpRequestView
         var logEntry = (HttpTrafficLogEntry) newValue;
         var view = (HttpRequestView) bindable;
 
-        var headerModels = logEntry?.RequestMessage.Headers
+        var headerModels = logEntry?.RequestMessage.GetAllHeaders()
             .Select(h => new HeaderModel(h.Key, string.Join(", ", h.Value)))
             .ToArray() ?? Array.Empty<HeaderModel>();
         

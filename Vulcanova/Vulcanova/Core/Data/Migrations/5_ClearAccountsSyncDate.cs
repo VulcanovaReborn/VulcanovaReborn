@@ -1,6 +1,6 @@
 using LiteDB;
 using Vulcanova.Features.Auth;
-using Xamarin.Essentials;
+using Microsoft.Maui.Storage;
 
 namespace Vulcanova.Core.Data.Migrations;
 

@@ -1,31 +1,37 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Vulcanova.Core.NativeWidgets;
 using Vulcanova.Core.Uonet;
 using Vulcanova.Extensions;
+using Vulcanova.Features.Auth;
 using Vulcanova.Features.Timetable.Changes;
 
 namespace Vulcanova.Features.Timetable.NativeWidget;
 
 public sealed class TimetableWidgetUpdater : IWidgetUpdater<TimetableUpdatedEvent>, IWidgetUpdater<TimetableChangesUpdatedEvent>
 {
-    private readonly ITimetableEntryService _timetableEntryService;
-    private readonly ITimetableChangesService _timetableChangesService;
+    private readonly IAccountRepository _accountRepository;
+    private readonly ITimetableEntryRepository _timetableEntryRepository;
+    private readonly ITimetableChangesRepository _timetableChangesRepository;
     private readonly INativeWidgetProxy _widgetProxy;
 
-    public TimetableWidgetUpdater(ITimetableChangesService timetableChangesService, ITimetableEntryService timetableEntryService, INativeWidgetProxy widgetProxy)
+    public TimetableWidgetUpdater(
+        IAccountRepository accountRepository,
+        ITimetableChangesRepository timetableChangesRepository,
+        ITimetableEntryRepository timetableEntryRepository,
+        INativeWidgetProxy widgetProxy)
     {
-        _timetableChangesService = timetableChangesService;
-        _timetableEntryService = timetableEntryService;
+        _accountRepository = accountRepository;
+        _timetableChangesRepository = timetableChangesRepository;
+        _timetableEntryRepository = timetableEntryRepository;
         _widgetProxy = widgetProxy;
     }
 
     public async Task Handle(TimetableUpdatedEvent message)
     {
-        await UpdateWidgetAsync(message.AccountId);
+        await UpdateWidgetAsync(message.AccountId, message.IsSynced);
     }
 
     public async Task Handle(TimetableChangesUpdatedEvent message)
@@ -33,19 +39,24 @@ public sealed class TimetableWidgetUpdater : IWidgetUpdater<TimetableUpdatedEven
         await UpdateWidgetAsync(message.AccountId);
     }
 
-    private async Task UpdateWidgetAsync(int accountId)
+    private async Task UpdateWidgetAsync(int accountId, bool isSynced = true)
     {
         var now = DateTime.Now;
 
-        var (changes, timetableEntries) = await _timetableChangesService
-            .GetChangesEntriesByMonth(accountId, now)
-            .CombineLatest(_timetableEntryService.GetEntries(accountId, now.AlignToStartOfMonth(), now.AlignToEndOfMonth()))
-            .Select(tuple => (tuple.First.ToArray(), tuple.Second.ToArray()));
+        if (await _accountRepository.GetByIdAsync(accountId) is not { } account)
+        {
+            return;
+        }
 
-        var timetable = TimetableBuilder.BuildTimetable(timetableEntries, changes);
+        var changes = await _timetableChangesRepository.GetEntriesForPupilAsync(accountId, account.Pupil.Id, now);
+        var timetableEntries = await _timetableEntryRepository.GetEntriesForPupilAsync(accountId, account.Pupil.Id,
+            now.AlignToStartOfMonth(), now.AlignToEndOfMonth());
+
+        var timetable = TimetableBuilder.BuildTimetable(timetableEntries.ToArray(), changes.ToArray());
+        var knownDays = isSynced || timetable.Count > 0 ? 7 : 0;
 
         var timetableForNext7Days =
-            Enumerable.Range(0, 7).Select(d => now.AddDays(d))
+            Enumerable.Range(0, knownDays).Select(d => now.AddDays(d))
                 .Select(d =>
                 {
                     var key = d.Date;

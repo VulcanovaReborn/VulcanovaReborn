@@ -1,10 +1,9 @@
 using Vulcanova.Core.Layout;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Settings.HttpTrafficLogger;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class HttpTrafficLoggerListEntry
 {
     public static readonly BindableProperty LogEntryProperty = BindableProperty.Create(nameof(LogEntry),

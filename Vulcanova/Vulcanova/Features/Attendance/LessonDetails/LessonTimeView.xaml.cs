@@ -1,10 +1,9 @@
 using Vulcanova.Resources;
-using Xamarin.Forms;
-using Xamarin.Forms.Xaml;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Graphics;
 
 namespace Vulcanova.Features.Attendance.LessonDetails;
 
-[XamlCompilation(XamlCompilationOptions.Compile)]
 public partial class LessonTimeView
 {
     public static readonly BindableProperty LessonProperty =
@@ -19,7 +18,9 @@ public partial class LessonTimeView
         var lesson = (Lesson) newvalue;
         var view = (LessonTimeView) bindable;
 
-        view.ValueLabel.Text = string.Format(Strings.LessonTimeValueLabel, lesson.Start, lesson.End, lesson.No);
+        view.ValueLabel.Text = lesson.HasTime
+            ? string.Format(Strings.LessonTimeValueLabel, lesson.Start, lesson.End, lesson.No)
+            : string.Format(Strings.LessonNumberValueLabel, lesson.No);
     }
 
     public Lesson Lesson
