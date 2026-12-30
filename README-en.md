@@ -1,7 +1,7 @@
 ### [Polska wersja README](README.md)
 
 # Vulcanova Reborn
-[![Build for iOS](https://github.com/VulcanovaReborn/VulcanovaReborn/actions/workflows/ios.yml/badge.svg)](https://github.com/VulcanovaReborn/VulcanovaReborn/actions/workflows/ios.yml)
+[![Build for iOS](https://github.com/VulcanovaReborn/VulcanovaReborn/actions/workflows/ios.yml/badge.svg)](https://github.com/VulcanovaReborn/VulcanovaReborn/actions/workflows/ios.yml) [![Discord](https://discord.com/api/guilds/1281950252320030721/widget.png?style=shield)](https://vulcanova.cvp.ovh/discord)
 
 An unofficial mobile app for Polish electronic school registers, written in .NET MAUI. It is a fork of [Vulcanova](https://github.com/Vulcanova/Vulcanova) developed by Podziemna Organizacja Wulkaniczna.
 
@@ -17,18 +17,24 @@ An unofficial mobile app for Polish electronic school registers, written in .NET
 - exams and homework, including your own entries, and marking homework as done
 - messages
 - lucky number, notes, announcements, meetings and school information
-- home screen and lock screen widgets
+- iPhone home screen and lock screen widgets
 - multiple accounts, also from different registers
 - light and dark theme, Polish and English
 
 Some features depend on the register.
 
 ## Download
-The app runs on iPhones with iOS 15 or later. Ready-made IPA files will be published in [releases](https://github.com/VulcanovaReborn/VulcanovaReborn/releases). They are not signed, so you need a tool that signs them during installation, such as AltStore or Sideloadly. With a free Apple ID, widgets may not show any data.
+Ready-made files are in [releases](https://github.com/VulcanovaReborn/VulcanovaReborn/releases).
 
-The easiest way to install it is [AltStore Classic](https://altstore.io): add the source `https://vulcanova.cvp.ovh/altstore.json` and choose Vulcanova Reborn. AltStore will then let you know about new versions. With a free Apple ID, the app has to be refreshed every 7 days.
+### iPhone (iOS 15 or later)
+The easiest way to install the app is [AltStore Classic](https://altstore.io): add the source `https://vulcanova.cvp.ovh/altstore.json` and choose Vulcanova Reborn. AltStore will also let you know about new versions.
 
-On Android the app builds and runs, which is already progress compared to the original. One small detail remains: it builds without the module that connects to registers, so for now it only shows sample grades from the [FEBE](https://github.com/VulcanovaReborn/Vulcanova.Febe) test server. On the bright side, they may be better than your real ones.
+You can also download the IPA file and install it with another tool that signs it, such as Sideloadly.
+
+With a free Apple ID, the app has to be refreshed every 7 days and widgets may not show any data.
+
+### Android (9 or later)
+Download the APK file and open it on your phone. The system may ask you to allow installing apps from outside the store. The Android version is newer and less tested than the iPhone one. It also has no widgets.
 
 ## What is in this repository?
 - `Vulcanova` – the app
@@ -41,46 +47,51 @@ On Android the app builds and runs, which is already progress compared to the or
 You can add your own register connection: implement the `IJournalClient` interface and create an instance of it in the partial method `CreateClient` of the [`Config`](Vulcanova/Vulcanova/Core/Journal/Config.cs) class.
 
 ## Building
-You need a Mac with Apple silicon, Xcode 27.3 and [.NET SDK 10.0.405](https://dotnet.microsoft.com/download/dotnet/10.0).
+You need [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) and:
+- for iPhone: a Mac with the Xcode version required by the installed .NET workload for iOS
+- for Android: JDK 21 and the Android SDK
 
-Clone the repository with its submodule (in an existing clone, run `git submodule update --init`):
+The exact versions used for automated builds are in [`.github/workflows`](.github/workflows).
+
+Clone the repository with its submodule and install the .NET components:
 
 ```bash
 git clone --recurse-submodules https://github.com/VulcanovaReborn/VulcanovaReborn.git
+cd VulcanovaReborn
+dotnet workload install maui-mobile
 ```
 
-Install the required .NET components:
-
-```bash
-dotnet workload install maui-mobile --version 10.0.405.2
-```
-
-App for the simulator:
+### iPhone simulator
+On an Intel Mac, replace `iossimulator-arm64` with `iossimulator-x64`. Start the simulator before installing.
 
 ```bash
 dotnet build Vulcanova/Vulcanova/Vulcanova.csproj -f net10.0-ios -r iossimulator-arm64 \
   -p:CodesignEntitlements= -p:LanternUrl=
-```
-
-Running it in an open simulator:
-
-```bash
 xcrun simctl install booted Vulcanova/Vulcanova/bin/Debug/net10.0-ios/iossimulator-arm64/Vulcanova.app
 xcrun simctl launch booted io.github.vulcanova.reborn
 ```
 
-Unsigned IPA file:
-
+### Unsigned IPA file
 ```bash
 dotnet publish Vulcanova/Vulcanova/Vulcanova.csproj -f net10.0-ios -c Release -r ios-arm64 \
   -p:EnableCodeSigning=false -p:CodesignEntitlements= \
   -p:BuildIpa=true -p:ArchiveOnBuild=false -p:LanternUrl=
 ```
 
+### APK file
+`JAVA_HOME` and `ANDROID_HOME` must point to the JDK and Android SDK folders.
+
+```bash
+dotnet publish Vulcanova/Vulcanova/Vulcanova.csproj -f net10.0-android -c Release \
+  -p:AndroidPackageFormat=apk -p:LanternUrl= \
+  -p:JavaSdkDirectory="$JAVA_HOME" -p:AndroidSdkDirectory="$ANDROID_HOME"
+```
+
+### Options
 The output goes to `Vulcanova/Vulcanova/bin`.
 
 - `-p:LanternUrl=` turns off notices from the authors and stops statistics and error reports from being sent to their server. Use it in your own builds.
-- `-p:IncludeWidgets=false` builds the app without widgets.
+- `-p:IncludeWidgets=false` builds the iPhone app without widgets.
 
 ## Contributing
 Report bugs and ideas in [Issues](https://github.com/VulcanovaReborn/VulcanovaReborn/issues). Pull requests are welcome; please discuss larger changes first.

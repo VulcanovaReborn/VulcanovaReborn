@@ -17,18 +17,24 @@ Nieoficjalna aplikacja mobilna do dzienników elektronicznych, napisana w .NET M
 - sprawdziany i zadania domowe, także własne, oraz odhaczanie zrobionych zadań
 - wiadomości
 - szczęśliwy numerek, uwagi, ogłoszenia, zebrania i informacje o szkole
-- widżety na ekran główny i ekran blokady
+- widżety na ekran główny i ekran blokady iPhone'a
 - wiele kont, także z różnych dzienników
 - jasny i ciemny motyw, język polski i angielski
 
 Dostępność części funkcji zależy od dziennika.
 
 ## Pobieranie
-Aplikacja działa na iPhone'ach z iOS 15 lub nowszym. Gotowe pliki IPA będą publikowane w [wydaniach](https://github.com/VulcanovaReborn/VulcanovaReborn/releases). Nie są podpisane, więc do instalacji potrzebny jest program, który je podpisze, np. AltStore lub Sideloadly. Przy darmowym Apple ID widżety mogą nie pokazywać danych.
+Gotowe pliki są w [wydaniach](https://github.com/VulcanovaReborn/VulcanovaReborn/releases).
 
-Najwygodniej zainstalować ją przez [AltStore Classic](https://altstore.io): dodaj w nim źródło `https://vulcanova.cvp.ovh/altstore.json` i wybierz Vulcanova Reborn. O nowych wersjach dowiesz się wtedy w AltStore. Przy darmowym Apple ID aplikację trzeba odświeżać co 7 dni.
+### iPhone (iOS 15 lub nowszy)
+Najwygodniej zainstalować aplikację przez [AltStore Classic](https://altstore.io): dodaj źródło `https://vulcanova.cvp.ovh/altstore.json` i wybierz Vulcanova Reborn. AltStore powiadomi Cię też o nowych wersjach.
 
-Na Androidzie aplikacja się buduje i działa, co już jest postępem względem oryginału, jednak brakuje w niej modułu łączącego z dziennikami, więc na razie obejrzysz w niej tylko przykładowe oceny z serwera testowego [FEBE](https://github.com/VulcanovaReborn/Vulcanova.Febe).
+Możesz też pobrać plik IPA i zainstalować go innym programem, który go podpisze, np. Sideloadly.
+
+Przy darmowym Apple ID aplikację trzeba odświeżać co 7 dni, a widżety mogą nie pokazywać danych.
+
+### Android (9 lub nowszy)
+Pobierz plik APK i otwórz go na telefonie. System może poprosić o zgodę na instalowanie aplikacji spoza sklepu. Wersja na Androida jest nowsza i mniej sprawdzona niż ta na iPhone'a. Nie ma też widżetów.
 
 ## Co jest w tym repozytorium?
 - `Vulcanova` – aplikacja
@@ -41,46 +47,51 @@ Na Androidzie aplikacja się buduje i działa, co już jest postępem względem 
 Możesz dodać własne połączenie z dziennikiem: zaimplementuj interfejs `IJournalClient` i utwórz jego obiekt w metodzie częściowej `CreateClient` klasy [`Config`](Vulcanova/Vulcanova/Core/Journal/Config.cs).
 
 ## Budowanie
-Potrzebujesz komputera Mac z procesorem Apple, Xcode 27.3 i [.NET SDK 10.0.405](https://dotnet.microsoft.com/download/dotnet/10.0).
+Potrzebujesz [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0), a do tego:
+- na iPhone'a: Maca z Xcode w wersji wymaganej przez zainstalowany pakiet .NET dla iOS
+- na Androida: JDK 21 i Android SDK
 
-Pobierz repozytorium razem z submodułem (w już pobranym użyj `git submodule update --init`):
+Dokładne wersje, na których powstają automatyczne kompilacje, są w [`.github/workflows`](.github/workflows).
+
+Pobierz repozytorium razem z submodułem i zainstaluj składniki .NET:
 
 ```bash
 git clone --recurse-submodules https://github.com/VulcanovaReborn/VulcanovaReborn.git
+cd VulcanovaReborn
+dotnet workload install maui-mobile
 ```
 
-Zainstaluj potrzebne składniki .NET:
-
-```bash
-dotnet workload install maui-mobile --version 10.0.405.2
-```
-
-Aplikacja na symulator:
+### Symulator iPhone'a
+Na Macu z procesorem Intel zamień `iossimulator-arm64` na `iossimulator-x64`. Przed instalacją uruchom symulator.
 
 ```bash
 dotnet build Vulcanova/Vulcanova/Vulcanova.csproj -f net10.0-ios -r iossimulator-arm64 \
   -p:CodesignEntitlements= -p:LanternUrl=
-```
-
-Uruchomienie w otwartym symulatorze:
-
-```bash
 xcrun simctl install booted Vulcanova/Vulcanova/bin/Debug/net10.0-ios/iossimulator-arm64/Vulcanova.app
 xcrun simctl launch booted io.github.vulcanova.reborn
 ```
 
-Niepodpisany plik IPA:
-
+### Niepodpisany plik IPA
 ```bash
 dotnet publish Vulcanova/Vulcanova/Vulcanova.csproj -f net10.0-ios -c Release -r ios-arm64 \
   -p:EnableCodeSigning=false -p:CodesignEntitlements= \
   -p:BuildIpa=true -p:ArchiveOnBuild=false -p:LanternUrl=
 ```
 
-Wyniki trafiają do `Vulcanova/Vulcanova/bin`.
+### Plik APK
+Zmienne `JAVA_HOME` i `ANDROID_HOME` muszą wskazywać foldery JDK i Android SDK.
+
+```bash
+dotnet publish Vulcanova/Vulcanova/Vulcanova.csproj -f net10.0-android -c Release \
+  -p:AndroidPackageFormat=apk -p:LanternUrl= \
+  -p:JavaSdkDirectory="$JAVA_HOME" -p:AndroidSdkDirectory="$ANDROID_HOME"
+```
+
+### Opcje
+Pliki wynikowe trafiają do `Vulcanova/Vulcanova/bin`.
 
 - `-p:LanternUrl=` wyłącza komunikaty od twórców oraz wysyłanie statystyk i raportów o błędach na ich serwer. Używaj tej opcji we własnych kompilacjach.
-- `-p:IncludeWidgets=false` buduje aplikację bez widżetów.
+- `-p:IncludeWidgets=false` buduje aplikację na iPhone'a bez widżetów.
 
 ## Współpraca
 Błędy i pomysły zgłaszaj w [Issues](https://github.com/VulcanovaReborn/VulcanovaReborn/issues). Pull requesty są mile widziane, a większe zmiany najlepiej najpierw omówić.
